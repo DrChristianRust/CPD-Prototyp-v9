@@ -1,0 +1,181 @@
+// Logiktests für den Simulationskern. Aufruf: node --test tests/
+"use strict";
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+
+for (const f of ["media.js", "plant.js", "recipe.js", "engine.js", "faults.js"]) {
+  vm.runInThisContext(fs.readFileSync(path.join(__dirname, "..", "src", f), "utf8"), { filename: f });
+}
+const { plant, recipe, engine, media } = globalThis.CPD;
+const memo = engine.buildMemo(recipe);
+const nodeIds = new Set([...plant.nodes, ...plant.tnodes].map((n) => n.id));
+
+function flowingInto(st, nodeId) {
+  return plant.pipes.some((p, i) => p.to === nodeId && st.flow.pipes[i] && st.flow.pipes[i].flowing);
+}
+
+test("Rohre verweisen nur auf vorhandene Knoten", () => {
+  for (const p of [...plant.pipes, ...plant.tpipes]) {
+    assert.ok(nodeIds.has(p.from), `unbekannt: ${p.from}`);
+    assert.ok(nodeIds.has(p.to), `unbekannt: ${p.to}`);
+  }
+});
+
+test("Rezept nennt nur vorhandene Ventile", () => {
+  for (const s of recipe) for (const id of [...(s.open || []), ...(s.close || [])]) assert.ok(nodeIds.has(id), `${s.id}: ${id}`);
+});
+
+test("Zusammensetzungen sind normiert", () => {
+  const m = media.mix([[media.M.start, 0.336], [media.M.dmso, 0.224]]);
+  assert.ok(Math.abs(m.DMSO - 0.7) < 1e-9);
+  const sum = Object.values(m).reduce((a, b) => a + b, 0);
+  assert.ok(Math.abs(sum - 1) < 1e-9);
+});
+
+for (let i = 0; i < recipe.length; i++) {
+  const step = recipe[i];
+  test(`${step.id}: keine Verriegelung verletzt`, () => {
+    for (const s of [0, 0.25, 0.5, 0.75, 1]) {
+      const st = engine.evaluate(recipe, i, s, memo);
+      const bad = st.interlocks.filter((x) => !x.ok);
+      assert.deepEqual(bad.map((x) => x.text), [], `bei s=${s}`);
+    }
+  });
+  if (step.expect) {
+    test(`${step.id}: Zulauf und Senke wie erwartet`, () => {
+      const st = engine.evaluate(recipe, i, step.expect.s || 0.3, memo);
+      if (step.expect.inlet) assert.ok(st.inflowPorts.includes(step.expect.inlet), `Zulauf ${step.expect.inlet} fehlt, ist: ${st.inflowPorts}`);
+      if (step.expect.sink) assert.ok(flowingInto(st, step.expect.sink), `kein Durchfluss nach ${step.expect.sink}`);
+      if (step.expect.sink === null) {
+        for (const s of ["F1", "F23", "ABL"]) assert.ok(!flowingInto(st, s), `unerwarteter Abfluss nach ${s}`);
+      }
+    });
+  }
+}
+
+test("S1a: Zulauf zur Kammer ist 70 % DMSO", () => {
+  const i = recipe.findIndex((s) => s.id === "S1a");
+  const st = engine.evaluate(recipe, i, 0.5, memo);
+  assert.ok(Math.abs(st.inflowComp.DMSO - 0.7) < 0.01, JSON.stringify(st.inflowComp));
+});
+
+test("S0b: verdrängte Luft geht über den Ablass-Bypass nach F1", () => {
+  const i = recipe.findIndex((s) => s.id === "S0b");
+  const st = engine.evaluate(recipe, i, 0.2, memo);
+  const k = plant.pipes.findIndex((p) => p.from === "XV411" && p.to === "F1");
+  assert.ok(st.flow.pipes[k].flowing);
+  assert.ok(st.flow.pipes[k].comp.AIR > 0.9, JSON.stringify(st.flow.pipes[k].comp));
+});
+
+test("SF-ND sperrt XV-203a bei 52 bar im Handbetrieb", () => {
+  const i = recipe.findIndex((s) => s.id === "S5c");
+  const st = engine.evaluate(recipe, i, 1, memo);
+  assert.ok(engine.openBlocked("XV203a", st));
+  assert.equal(engine.openBlocked("HV401", st), null);
+});
+
+test("S5b: Spritzenpumpe saugt aus der Ethanolflasche", () => {
+  const i = recipe.findIndex((s) => s.id === "S5b");
+  const st = engine.evaluate(recipe, i, 0.5, memo);
+  const k = plant.pipes.findIndex((p) => p.from === "CV301" && p.to === "P301");
+  assert.ok(st.flow.pipes[k] && st.flow.pipes[k].flowing);
+  assert.ok(!flowingInto(st, "PN2"));
+});
+
+test("S7: Temperierkreis A heizt von unten (XV-T42/T43)", () => {
+  const i = recipe.findIndex((s) => s.id === "S7");
+  const st = engine.evaluate(recipe, i, 0.5, memo);
+  assert.equal(st.tflow.valves.t_X42, true);
+  assert.equal(st.tflow.valves.t_X41, false);
+  const k = plant.tpipes.findIndex((p) => p.from === "t_X42" && p.to === "t_PB");
+  assert.ok(st.tflow.pipes[k] && st.tflow.pipes[k].flowing);
+});
+
+test("Halten schließt alle Trennstellen und stoppt die Pumpen", () => {
+  const i = recipe.findIndex((s) => s.id === "S1a");
+  const st = engine.evaluate(recipe, i, 0.5, memo, engine.holdOverrides());
+  for (const id of engine.SF_ND) assert.equal(st.valves[id], false);
+  assert.ok(!flowingInto(st, "PB1"));
+});
+
+// ---------------- Parameter ----------------
+test("Parameter ändern Dauer und Verlauf", () => {
+  const r2 = CPD.buildRecipe({ co2_n: 6, fill_v: 0.4, heat_w: 0.2 });
+  const d = (r, id) => r.find((s) => s.id === id).dur;
+  assert.ok(d(r2, "S6b") < d(recipe, "S6b"));
+  assert.ok(Math.abs(d(r2, "S0b") - d(recipe, "S0b") / 2) < 1);
+  assert.ok(d(r2, "S7") < d(recipe, "S7"));
+});
+
+test("Rezept mit Extremwerten der Parameter verletzt keine Verriegelung", () => {
+  for (const P of [Object.fromEntries(CPD.PARAMS.map((p) => [p.id, p.min])), Object.fromEntries(CPD.PARAMS.map((p) => [p.id, p.max]))]) {
+    if (P.p_pre < media.psatCO2(P.T_co2) + 3) P.p_pre = Math.ceil(media.psatCO2(P.T_co2) + 3);
+    const r = CPD.buildRecipe(P);
+    const m = engine.buildMemo(r);
+    for (let i = 0; i < r.length; i++) for (const s of [0.1, 0.5, 0.9]) {
+      const bad = engine.evaluate(r, i, s, m).interlocks.filter((x) => !x.ok);
+      assert.deepEqual(bad.map((x) => x.text), [], `${r[i].id} s=${s}`);
+    }
+  }
+});
+
+// ---------------- Fehler ----------------
+const F = (id) => CPD.faults.FAULTS.find((f) => f.id === id);
+const at = (id, s) => [recipe.findIndex((x) => x.id === id), s];
+function runFault(stepId, s, fid, tf) {
+  const [i] = at(stepId);
+  return engine.evaluate(recipe, i, s, memo, null, { def: F(fid), tf });
+}
+const evText = (st) => st.fault.events.map((e) => e.text).join(" | ");
+
+test("Überdruck: PSH-001 löst bei 105 bar Halten aus, PSV bleibt zu", () => {
+  const st = runFault("S7", 0.8, "ovp_psh", 30);
+  assert.match(evText(st), /PSH-001/);
+  assert.ok(st.p < 115 && st.p > 104, `p=${st.p}`);
+  assert.ok(!st.relief.includes("PSV001"));
+  assert.equal(st.valves.XVRAUM, false);
+});
+
+test("Überdruck mit Heizungsversagen: PSV-001 begrenzt auf ≈ 115 bar", () => {
+  const st = runFault("S7", 0.8, "ovp_psv", 30);
+  assert.ok(st.relief.includes("PSV001"));
+  assert.ok(st.p <= 116 && st.p > 112, `p=${st.p}`);
+  assert.ok(!st.burst);
+});
+
+test("Belastung über 120 bar mit klemmendem PSV: BD-001 bricht, Kammer drucklos", () => {
+  const mid = runFault("S7", 0.8, "ovp_bd", 10.5);
+  assert.ok(mid.p > 120 && mid.p < 125, `p=${mid.p}`);
+  const st = runFault("S7", 0.8, "ovp_bd", 20);
+  assert.ok(st.burst);
+  assert.ok(st.p < 1, `p=${st.p}`);
+  assert.match(evText(st), /Berstscheibe bricht/);
+});
+
+test("Niederdruckseite: SF-ND schließt die Trennstellen über 4 bar", () => {
+  const st = runFault("S1a", 0.5, "nd_block", 10);
+  for (const id of engine.SF_ND) assert.equal(st.valves[id], false);
+  assert.ok(st.p > 4 && st.p < 4.5, `p=${st.p}`);
+  assert.ok(st.interlocks.filter((x) => x.id === "SF-ND")[0].ok);
+});
+
+test("Spritzenpumpe blockiert bei ≈ 76 bar, PSH-001 wird nicht erreicht", () => {
+  const st = runFault("S5c", 0.1, "syringe", 30);
+  assert.ok(st.p > 75 && st.p < 77, `p=${st.p}`);
+  assert.doesNotMatch(evText(st), /PSH-001: Kammerdruck/);
+});
+
+test("Gasalarm schließt Raumventil, R15 schließt XV-B-ein, TSH-401 schließt XV-406", () => {
+  assert.equal(runFault("S6b", 0.01, "gas", 8).valves.XVRAUM, false);
+  assert.equal(runFault("S6b", 0.01, "bubble", 3).valves.XVBIN, false);
+  assert.equal(runFault("S7", 0.5, "evap", 8).valves.XV406, false);
+});
+
+test("Übertemperatur: TSH-001 schaltet bei 55 °C ab", () => {
+  const st = runFault("S2b", 0.3, "overtemp", 25);
+  assert.match(evText(st), /TSH-001/);
+  assert.ok(st.T < 57, `T=${st.T}`);
+});

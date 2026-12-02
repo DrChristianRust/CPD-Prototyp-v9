@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CPD-Prototyp · Prozesssimulation</title>
+  <link rel="stylesheet" href="src/style.css">
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <b>CPD-Prototyp · Prozesssimulation</b>
+      <span>Dummysteuerung nach R&amp;I v7 + v8 (Spritzenpumpe, Fluten in S0) · keine Anlagensteuerung</span>
+    </div>
+    <div class="controls">
+      <button id="restart" title="Zum Anfang">⏮</button>
+      <button id="prev" title="Vorheriger Schritt (←)">◀ Schritt</button>
+      <button id="play" class="primary" title="Start/Pause (Leertaste)">▶ Start</button>
+      <button id="next" title="Nächster Schritt (→)">Schritt ▶</button>
+      <label>Tempo
+        <select id="speed">
+          <option value="1">1 min/s</option>
+          <option value="5">5 min/s</option>
+          <option value="10" selected>10 min/s</option>
+          <option value="30">30 min/s</option>
+          <option value="60">60 min/s</option>
+        </select>
+      </label>
+      <span id="clock" class="clock"></span>
+      <button id="mode" title="Zwischen Rezeptablauf und Handbetrieb umschalten">Automatik</button>
+      <button id="hold" class="danger" title="Sicherer Zustand Halten">Halten</button>
+    </div>
+  </header>
+
+  <section class="timeline">
+    <div class="tl-legend"><span class="lp">━ Kammerdruck (0–100 bar)</span><span class="lt">━ Kammertemperatur (0–50 °C)</span><span class="muted">Klicken springt an die Stelle</span></div>
+    <svg id="chart"></svg>
+    <input id="scrub" type="range" min="0" max="1000" value="0" aria-label="Zeitpunkt im Rezept">
+  </section>
+
+  <div id="banner" hidden></div>
+
+  <main>
+    <aside class="left">
+      <h3>Rezept</h3>
+      <div id="steps"></div>
+    </aside>
+
+    <section class="center">
+      <div class="card">
+        <div class="card-h">Anlage <span class="muted">· Leitungsfarbe = Medium · bewegte Striche = strömt · durchgezogen = steht · blass = Rest aus früherem Schritt</span></div>
+        <svg id="plant"></svg>
+        <div class="legend" id="legend"></div>
+      </div>
+      <div class="card">
+        <div class="card-h">Temperierkreis <span class="muted">· rot heizen · blau kühlen · orange halten · Rücklauf blasser</span></div>
+        <svg id="temper"></svg>
+      </div>
+    </section>
+
+    <aside class="right">
+      <div class="stephead">
+        <div><span id="s-id" class="sidbig"></span> <span id="s-title"></span></div>
+        <div class="bar"><div id="s-prog"></div></div>
+        <div class="muted" id="s-time"></div>
+      </div>
+      <div id="s-cyc" class="cyc"></div>
+      <p id="s-desc"></p>
+      <div class="kv"><span>Endpunkt</span><b id="s-end"></b></div>
+      <h4>Prozessparameter dieses Schritts</h4>
+      <div id="params" class="params"></div>
+      <div class="btnrow" style="margin-top:6px"><button id="preset" title="Alle Parameter auf die Standardwerte zurücksetzen">Alle Parameter auf Standard</button></div>
+      <h4>Fehler simulieren</h4>
+      <div class="faultbox">
+        <select id="faultsel" aria-label="Fehlerbild"></select>
+        <p id="faultdesc"></p>
+        <div class="btnrow"><button id="faultbtn" class="danger">Fehler auslösen</button></div>
+        <div id="faultclock" class="muted small"></div>
+        <ul id="evlog" class="evlog"></ul>
+      </div>
+      <h4>Medien</h4>
+      <div id="med"></div>
+      <h4>Messwerte (simuliert)</h4>
+      <div id="vals"></div>
+      <h4>Offene Ventile</h4>
+      <ul id="valves" class="lst"></ul>
+      <h4>Pumpen und Regler</h4>
+      <ul id="pumps" class="lst"></ul>
+      <h4>Verriegelungen</h4>
+      <div id="flags" class="muted small"></div>
+      <ul id="locks" class="lst locks"></ul>
+    </aside>
+  </main>
+
+  <div id="tip" hidden></div>
+  <div id="toast" hidden></div>
+
+  <script src="src/media.js"></script>
+  <script src="src/plant.js"></script>
+  <script src="src/recipe.js"></script>
+  <script src="src/engine.js"></script>
+  <script src="src/faults.js"></script>
+  <script src="src/render.js"></script>
+  <script>
+    // Medienlegende
+    (function () {
+      const md = CPD.media;
+      const items = [["Startgemisch", md.M.start], ["DMSO", md.M.dmso], ["Ethanol", md.M.etoh], ["Wasser", md.M.water], ["CO₂", md.M.co2], ["Stickstoff", md.M.n2], ["Luft", md.M.air]];
+      document.getElementById("legend").innerHTML = items.map(([n, c]) => `<span><i style="background:${md.color(c)}"></i>${n}</span>`).join("")
+        + '<span><i class="lg-sf"></i>Ventil der SF-ND</span><span><i class="lg-open"></i>Ventil offen</span><span><i class="lg-closed"></i>Ventil zu</span>';
+    })();
+  </script>
+  <script src="src/app.js"></script>
+</body>
+</html>

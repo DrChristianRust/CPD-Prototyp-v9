@@ -1,0 +1,8 @@
+{
+  "name": "cpd-simulation",
+  "private": true,
+  "description": "Prozesssimulation (Dummysteuerung) für den CPD-Prototyp",
+  "scripts": {
+    "test": "node --test tests/engine.test.js"
+  }
+}
