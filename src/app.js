@@ -54,7 +54,7 @@
   };
   function positionTip(ev) {
     if (!ev) return;
-    tip.style.left = Math.min(window.innerWidth - 330, ev.clientX + 14) + "px";
+    tip.style.left = Math.min(window.innerWidth - 430, ev.clientX + 14) + "px";
     tip.style.top = ev.clientY + 14 + "px";
   }
   document.addEventListener("mousemove", (ev) => { if (!tip.hidden) positionTip(ev); });
@@ -404,6 +404,16 @@
     const n = state.hoverNode;
     if (!n) return;
     let s = `<b>${esc(n.tag ? n.tag + " · " : "")}${esc(n.name || n.short)}</b>`;
+    const info = CPD.info && CPD.info[n.id];
+    if (info) s += `<div class="tipinfo">${esc(info)}</div>`;
+    if (n.type === "sensor") {
+      let v = "–";
+      try { v = n.val(st); } catch (e) { /* Wert nicht verfügbar */ }
+      s += `<div class="tipstate">Messwert: <b>${esc(v)}</b></div>`;
+      tip.innerHTML = s;
+      return;
+    }
+    s += `<div class="tipstate">`;
     if (n.type === "valve" || n.type === "hvalve") {
       const open = n.id.startsWith("t_") ? st.tflow.valves[n.id] : st.valves[n.id];
       s += `<br>Zustand: ${open ? "offen" : "geschlossen"}${n.sf ? " · Ventil der Sicherheitsfunktion SF-ND" : ""}`;
@@ -417,6 +427,8 @@
     if (n.type === "chamber") s += `<br>${num(st.p, 1)} bar · ${num(st.T, 1)} °C`;
     if ((st.faulty || []).includes(n.id)) s += `<br><b>Fehlerursache im laufenden Fehlerbild</b>`;
     if (state.mode === "hand" && ["valve", "hvalve", "pump", "syringe"].includes(n.type)) s += `<br><i>Klicken zum Schalten</i>`;
+    s += `</div>`;
+    s = s.replace('<div class="tipstate"><br>', '<div class="tipstate">').replace('<div class="tipstate"></div>', "");
     tip.innerHTML = s;
   }
 

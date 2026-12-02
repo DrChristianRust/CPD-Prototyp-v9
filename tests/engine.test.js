@@ -6,7 +6,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 
-for (const f of ["media.js", "plant.js", "recipe.js", "engine.js", "faults.js"]) {
+for (const f of ["media.js", "plant.js", "sensors.js", "info.js", "recipe.js", "engine.js", "faults.js"]) {
   vm.runInThisContext(fs.readFileSync(path.join(__dirname, "..", "src", f), "utf8"), { filename: f });
 }
 const { plant, recipe, engine, media } = globalThis.CPD;
@@ -226,4 +226,27 @@ test("Bypass BP-B2: Ethanol erreicht die NIR-Zelle, nicht die Kammer", () => {
   const st = engine.evaluate(recipe, i, 0.5, memo);
   const k = plant.pipes.findIndex((p) => p.from === "NIR" && p.to === "J_NIR");
   assert.ok(st.flow.pipes[k].flowing && st.flow.pipes[k].comp.EtOH > 0.99);
+});
+
+test("Jedes Bauteil und jede Messstelle hat eine Funktionsbeschreibung", () => {
+  const { info, sensors } = globalThis.CPD;
+  const skip = (n) => n.type === "junction" || n.type === "manifold" || /^J/.test(n.id) || /^tj_|^t_J/.test(n.id);
+  const missing = [...plant.nodes, ...plant.tnodes].filter((n) => !skip(n) && !info[n.id]).map((n) => n.id);
+  for (const sn of [...sensors.plant, ...sensors.temper]) if (!info[sn.id]) missing.push(sn.id);
+  assert.deepEqual(missing, []);
+  for (const [k, v] of Object.entries(info)) assert.ok(v.length >= 70, `${k}: zu kurz`);
+});
+
+test("Messwerte aller Sensoren sind in jedem Schritt berechenbar", () => {
+  const { sensors } = globalThis.CPD;
+  recipe.forEach((step, i) => {
+    for (const s of [0.1, 0.5, 0.9]) {
+      const st = engine.evaluate(recipe, i, s, memo);
+      for (const sn of [...sensors.plant, ...sensors.temper]) {
+        const v = sn.val(st);
+        assert.equal(typeof v, "string", `${step.id} ${sn.id}`);
+        assert.ok(!/NaN|undefined/.test(v), `${step.id} ${sn.id}: ${v}`);
+      }
+    }
+  });
 });

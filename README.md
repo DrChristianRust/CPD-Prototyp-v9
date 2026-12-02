@@ -22,7 +22,8 @@ Temperierkreis geschaltet ist.
 | Verlaufsdiagramm oben | Kammerdruck und -temperatur über das ganze Rezept; Klick springt an die Stelle |
 | Handbetrieb | Ventile, Pumpen und CO₂-Zulauf in der Zeichnung anklicken. Verriegelungen bleiben aktiv: Ein gesperrtes Ventil öffnet nicht, die Begründung erscheint unten |
 | Halten | Sicherer Zustand: Trennstellen, CO₂-Zulauf und Stickstoff zu, Pumpen aus |
-| Mauszeiger auf Bauteil oder Leitung | Vollständiger Name, Zustand bzw. Medium |
+| Mauszeiger auf Bauteil, Messstelle oder Leitung | Vollständiger Name, Funktionsbeschreibung aus der Planung, aktueller Zustand bzw. Messwert oder Medium |
+| Messstellen (violette Kreise) | Sensoren nach DIN EN ISO 10628: oben Kennbuchstaben (PT, TM, PSH …), unten Zählnummer; gestrichelte Linie = Wirkverbindung zum Messort |
 
 ### Rezepte und Bypass-Option
 
@@ -92,6 +93,8 @@ R&I v7 mit den Änderungen aus v8:
 index.html        Oberfläche (lädt die Skripte in src/)
 src/media.js      Medien, Mischfarben, CO₂-Phasenlage
 src/plant.js      Anlagentopologie: Bauteile, Rohre, Temperierkreis
+src/sensors.js    Messstellen: Lage, Messort, simulierter Messwert
+src/info.js       Funktionsbeschreibungen für die Tooltips
 src/recipe.js     Prozessparameter und daraus berechnete Rezeptschritte
 src/engine.js     Strömungslöser, Kammerinhalt, Verriegelungen, Halten
 src/faults.js     Fehlerbilder und Zeitmodell der Schutzeinrichtungen

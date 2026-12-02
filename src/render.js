@@ -137,6 +137,27 @@
   }
 
   // ---------------- Aufbau ----------------
+  // ---------------- Messstellen ----------------
+  function drawSensors(svg, list, opts) {
+    const g = el("g", { class: "sensors" }, svg);
+    const els = {};
+    for (const sn of list) {
+      if (sn.tap) el("line", { x1: sn.x, y1: sn.y, x2: sn.tap[0], y2: sn.tap[1], class: "sig" }, g);
+      const sg = el("g", { class: "sensor", transform: `translate(${sn.x},${sn.y})`, "data-id": sn.id }, g);
+      // Messstellenkreis nach DIN EN ISO 10628: oben Kennbuchstaben, unten Zählnummer
+      el("circle", { r: 12, class: "bubble" }, sg);
+      el("line", { x1: -12, y1: 0, x2: 12, y2: 0, class: "bline" }, sg);
+      txt(sg, 0, -2.5, sn.code, "scode");
+      txt(sg, 0, 8, sn.tag.slice(sn.tag.indexOf("-") + 1), "snum");
+      if (opts && opts.onHover) {
+        sg.addEventListener("mouseenter", (ev) => opts.onHover(sn, ev));
+        sg.addEventListener("mouseleave", () => opts.onHover(null));
+      }
+      els[sn.id] = sg;
+    }
+    return els;
+  }
+
   function buildPlant(svg, opts) {
     const P = CPD.plant;
     const nodes = Object.fromEntries(P.nodes.map((n) => [n.id, n]));
@@ -204,7 +225,8 @@
       if (n.type === "chamber") continue;
       nodeEls[n.id] = drawNode(nodesG, n, opts);
     }
-    return { pipeEls, nodeEls, kam: { kp, kt, km, km2, kf }, nodes };
+    const sensorEls = CPD.sensors ? drawSensors(svg, CPD.sensors.plant, opts) : {};
+    return { pipeEls, nodeEls, sensorEls, kam: { kp, kt, km, km2, kf }, nodes };
   }
 
   function buildTemper(svg, opts) {
@@ -233,12 +255,13 @@
       }
       nodeEls[n.id] = drawNode(nodesG, n, opts);
     }
-    const info = txt(svg, 560, 335, "", "lbl", "start");
+    const info = txt(svg, 560, 347, "", "lbl", "start");
     txt(svg, 640, 30, "Kreis A · Schmalseiten, Deckel, Boden", "lbl strong", "start");
     txt(svg, 1120, 30, "Kreis B · Breitseiten (Mischventil)", "lbl strong", "start");
     const aInfo = txt(svg, 640, 46, "", "lbl", "start");
     const bInfo = txt(svg, 1120, 46, "", "lbl", "start");
-    return { pipeEls, nodeEls, info, aInfo, bInfo, nodes };
+    const sensorEls = CPD.sensors ? drawSensors(svg, CPD.sensors.temper, opts) : {};
+    return { pipeEls, nodeEls, sensorEls, info, aInfo, bInfo, nodes };
   }
 
   // ---------------- Aktualisierung ----------------

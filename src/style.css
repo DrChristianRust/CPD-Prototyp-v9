@@ -143,7 +143,7 @@ svg text { font-family: inherit; }
 .kam-m { font-size: 10.5px; font-weight: 600; fill: #102027; paint-order: stroke; stroke: rgba(255,255,255,0.8); stroke-width: 3px; }
 .kam-p, .kam-t { paint-order: stroke; stroke: rgba(255,255,255,0.8); stroke-width: 3px; }
 
-#tip { position: fixed; z-index: 20; max-width: 320px; background: #1d2733; color: #fff; padding: 7px 9px; border-radius: 6px; font-size: 12px; line-height: 1.4; pointer-events: none; }
+#tip { position: fixed; z-index: 20; max-width: 410px; background: #1d2733; color: #fff; padding: 7px 9px; border-radius: 6px; font-size: 12px; line-height: 1.4; pointer-events: none; }
 #toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: #1d2733; color: #fff; padding: 9px 14px; border-radius: 8px; z-index: 30; max-width: 80vw; }
 #toast.warn { background: var(--warn); }
 
@@ -189,3 +189,14 @@ svg text { font-family: inherit; }
 .chk input { margin-top: 2px; }
 .chk.off { opacity: 0.45; }
 .step.bp .sid { color: #00796b; }
+
+/* Messstellen */
+.sensors .sig { stroke: #8a5cc2; stroke-width: 1; stroke-dasharray: 3 2; fill: none; }
+.sensor { cursor: help; }
+.sensor .bubble { fill: #fff; stroke: #8a5cc2; stroke-width: 1.4; }
+.sensor:hover .bubble { fill: #f1e9fb; stroke-width: 2; }
+.sensor .scode { font-size: 7px; font-weight: 700; fill: #5b3a8a; text-anchor: middle; }
+.sensor .bline { stroke: #8a5cc2; stroke-width: 0.8; }
+.sensor .snum { font-size: 6.5px; fill: #5b3a8a; text-anchor: middle; }
+#tip .tipinfo { margin-top: 5px; color: #d6e0ea; }
+#tip .tipstate { margin-top: 5px; padding-top: 4px; border-top: 1px solid #3a4858; }
