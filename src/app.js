@@ -12,7 +12,7 @@
   const state = {
     t: 0, playing: false, speed: 10, mode: "auto", hold: false,
     overrides: { valves: {}, pumps: {} }, last: null,
-    P: CPD.paramDefaults(), fault: null, faultSel: {},
+    P: CPD.paramDefaults(), fault: null, faultSel: {}, kind: "standard", bypass: true,
   };
   let recipe, memo, starts, TOTAL, memory;
 
@@ -20,7 +20,7 @@
   function rebuild(keepId) {
     const curId = keepId || (recipe ? recipe[currentIndex()].id : null);
     const curS = recipe ? stepProgress() : 0;
-    recipe = CPD.buildRecipe(state.P);
+    recipe = CPD.buildRecipe(state.P, { kind: state.kind, bypass: state.bypass });
     memo = engine.buildMemo(recipe);
     starts = [];
     let acc = 0;
@@ -34,7 +34,8 @@
       mem = mem.map((m, k) => (st.flow.pipes[k] ? st.flow.pipes[k].comp : m));
     }
     const j = curId ? Math.max(0, recipe.findIndex((s) => s.id === curId)) : 0;
-    state.t = starts[j] + Math.min(0.999, curS) * recipe[j].dur;
+    const found = curId && recipe.some((s) => s.id === curId);
+    state.t = found ? starts[j] + Math.min(0.999, curS) * recipe[j].dur : 0;
     buildStepList();
     buildChart();
   }
@@ -74,7 +75,7 @@
         lastGroup = s.group;
       }
       const b = document.createElement("button");
-      b.className = "step";
+      b.className = "step" + (s.bypass ? " bp" : "");
       b.dataset.i = i;
       b.innerHTML = `<span class="sid">${esc(s.id)}</span><span class="stitle">${esc(s.title)}</span><span class="sdur">${fmtDur(s.dur)}</span>`;
       b.addEventListener("click", () => { state.t = starts[i] + 0.001; clearFault(); resetManual(); tick(); });
@@ -111,6 +112,19 @@
     updateButtons(); tick();
   });
   $("#faultsel").addEventListener("change", () => updateFaultBox(state.last));
+  $("#rkind").addEventListener("change", (e) => {
+    state.kind = e.target.value;
+    $("#bpwrap").classList.toggle("off", state.kind === "clean");
+    $("#bypass").disabled = state.kind === "clean";
+    state.playing = false; clearFault(); resetManual();
+    rebuild(recipe[0].id === "R0" ? "S0a" : "R0");
+    state.t = 0; updateButtons(); tick();
+  });
+  $("#bypass").addEventListener("change", (e) => {
+    state.bypass = e.target.checked;
+    clearFault();
+    rebuild(); tick();
+  });
   document.addEventListener("keydown", (e) => {
     if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT") return;
     if (e.code === "Space") { e.preventDefault(); $("#play").click(); }

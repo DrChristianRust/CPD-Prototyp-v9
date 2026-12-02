@@ -24,6 +24,23 @@ Temperierkreis geschaltet ist.
 | Halten | Sicherer Zustand: Trennstellen, CO₂-Zulauf und Stickstoff zu, Pumpen aus |
 | Mauszeiger auf Bauteil oder Leitung | Vollständiger Name, Zustand bzw. Medium |
 
+### Rezepte und Bypass-Option
+
+Links wählen Sie das Rezept:
+
+- **Standardrezept (6 Plätze):** S0 Beladen und Fluten bis S9 Abschluss.
+- **Reinigung mit Stickstoff (monatlich, ohne Substrate):** Kammer leer schließen,
+  Schlüsselschalter „Reinigung“ → DI-Wasser von unten einfluten und spülen →
+  Lanzen, Äste und Probenahme spülen → mit Stickstoff von oben entleeren (XV-N2,
+  ≤ 0,5 bar, Ablauf drucklos über XV-408) → Ethanol spülen → mit Stickstoff trocken
+  blasen → Niederdruckpfad über XV-N2b ausblasen → Abschluss. Danach folgt als eigener
+  Lauf ein CO₂-Leerlauf mit Zeugenplatten. Stickstoff ist nur hier freigegeben (R18).
+
+Die Option **„Vorspülen über Bypass“** fügt vor jedem neuen Medium einen Schritt ein
+(Startgemisch vor S0b, DMSO vor S1a, Ethanol vor S3): Das Medium läuft über
+XV-BPa/b an der abgesperrten Kammer vorbei durch Sammler und NIR-Zelle in den
+Abfall (Identitätsprüfung).
+
 ### Prozessparameter
 
 Die rechte Leiste zeigt die einstellbaren Parameter des aktuellen Schritts, z. B.
@@ -95,5 +112,6 @@ node --test tests/engine.test.js
 Geprüft werden unter anderem: keine verletzte Verriegelung in einem Rezeptschritt,
 erwarteter Zulauf und Abfluss je Schritt, Mischungsverhältnis in S1a, Luftabfuhr
 in S0b, Sperre von XV-203a bei 52 bar, Nachsaugen der Spritzenpumpe und
-Umschaltung des Temperierkreises in S7, Rezepte mit Minimal- und Maximalwerten aller
+Umschaltung des Temperierkreises in S7, alle Schritte des Reinigungsrezepts, die
+Bypass-Vorspülung, Rezepte mit Minimal- und Maximalwerten aller
 Parameter sowie die Reihenfolge der Schutzeinrichtungen in allen Fehlerbildern.

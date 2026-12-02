@@ -46,17 +46,19 @@
    */
   function solve(nodes, pipes, isPassable, sources, sinks) {
     const nmap = byId(nodes);
+    const n = pipes.length;
     const out = {}, inc = {};
     pipes.forEach((p, i) => {
       if (p.stub || p.mixIn) return;
-      const add = (a, b, rev) => {
-        (out[a] = out[a] || []).push({ i, to: b, rev });
-        (inc[b] = inc[b] || []).push({ i, from: a, rev });
+      const add = (a, b, slot, rev) => {
+        (out[a] = out[a] || []).push({ slot, to: b, rev });
+        (inc[b] = inc[b] || []).push({ slot, from: a, rev });
       };
-      add(p.from, p.to, false);
-      if (p.bidir) add(p.to, p.from, true);
+      add(p.from, p.to, i, false);
+      if (p.bidir) add(p.to, p.from, i + n, true);
     });
     const passOrSink = (id) => sinks.has(id) || isPassable(nmap[id]);
+    const srcIds = new Set(sources.map((s) => s.id));
 
     // Rückwärts: welche Knoten führen zu einer Senke?
     const canReach = new Set(sinks);
@@ -65,78 +67,76 @@
       changed = false;
       for (const id in out) {
         if (canReach.has(id)) continue;
-        const isSrc = sources.some((s) => s.id === id);
-        if (!isSrc && !isPassable(nmap[id])) continue;
-        if (out[id].some((e) => canReach.has(e.to))) {
-          canReach.add(id);
-          changed = true;
-        }
+        if (!srcIds.has(id) && !isPassable(nmap[id])) continue;
+        if (out[id].some((e) => canReach.has(e.to))) { canReach.add(id); changed = true; }
       }
     }
 
-    // Vorwärts: Medium ausbreiten (Mischung nach Menge gewichtet)
-    const nodeComp = {}, nodeQ = {};
-    const pres = pipes.map(() => null);
-    for (const s of sources) {
-      nodeComp[s.id] = s.comp;
-      nodeQ[s.id] = s.q || 1;
-    }
-    const srcIds = new Set(sources.map((s) => s.id));
-    for (let iter = 0; iter < 60; iter++) {
+    // Vorwärts: Medium ausbreiten (Mischung nach Menge gewichtet). Ein Medium
+    // läuft nie in den Knoten zurück, aus dem es gekommen ist (Leitungen mit zwei Richtungen).
+    const nodeComp = {}, nodeQ = {}, came = {};
+    const pres = new Array(2 * n).fill(null);
+    for (const s of sources) { nodeComp[s.id] = s.comp; nodeQ[s.id] = s.q || 1; }
+    for (let iter = 0; iter < 80; iter++) {
       let moved = false;
       for (const id in nodeComp) {
-        const n = nmap[id];
-        if (!srcIds.has(id) && (sinks.has(id) || !isPassable(n))) continue;
+        const nd = nmap[id];
+        if (!srcIds.has(id) && (sinks.has(id) || !isPassable(nd))) continue;
         let comp = nodeComp[id];
-        if (n && n.separates && !srcIds.has(id)) {
+        if (nd && nd.separates && !srcIds.has(id)) {
           const gas = {};
-          for (const k in comp) if (!n.separates.includes(k)) gas[k] = comp[k];
+          for (const k in comp) if (!nd.separates.includes(k)) gas[k] = comp[k];
           comp = md.normalize(gas);
         }
         for (const e of out[id] || []) {
-          const old = pres[e.i];
-          const toSep = n && n.separates && n.gasOut && !n.gasOut.includes(e.to);
+          const old = pres[e.slot];
+          if (came[id] && came[id].has(e.to)) {
+            if (old) { pres[e.slot] = null; moved = true; }
+            continue;
+          }
+          const toSep = nd && nd.separates && nd.gasOut && !nd.gasOut.includes(e.to);
           const c2 = toSep ? nodeComp[id] : comp;
           if (md.isEmpty(c2)) continue;
           const flowing = canReach.has(e.to) && passOrSink(e.to);
           const rec = { comp: c2, q: nodeQ[id], flowing, rev: e.rev };
-          if (!old || JSON.stringify(old) !== JSON.stringify(rec)) {
-            if (old && old.rev !== e.rev && old.flowing && !flowing) continue;
-            pres[e.i] = rec;
-            moved = true;
-          }
+          if (!old || JSON.stringify(old) !== JSON.stringify(rec)) { pres[e.slot] = rec; moved = true; }
         }
       }
-      // Knotenmedium aus Zuläufen neu berechnen
       for (const id in inc) {
         if (srcIds.has(id)) continue;
-        const flowingParts = [], stillParts = [];
+        const flowingParts = [], stillParts = [], fromF = [], fromS = [];
         let q = 0;
         for (const e of inc[id]) {
-          const r = pres[e.i];
+          const r = pres[e.slot];
           if (!r) continue;
-          if (r.flowing) {
-            flowingParts.push([r.comp, r.q || 1e-6]);
-            q += r.q || 0;
-          } else stillParts.push([r.comp, 1]);
+          if (r.flowing) { flowingParts.push([r.comp, r.q || 1e-6]); q += r.q || 0; fromF.push(e.from); }
+          else { stillParts.push([r.comp, 1]); fromS.push(e.from); }
         }
         const parts = flowingParts.length ? flowingParts : stillParts;
-        if (!parts.length) continue;
-        const n = nmap[id];
-        let comp = md.mix(parts);
+        if (!parts.length) {
+          if (nodeComp[id]) { delete nodeComp[id]; delete came[id]; moved = true; }
+          continue;
+        }
+        const nd = nmap[id];
+        const comp = md.mix(parts);
         let qq = q || parts[0][1];
-        if (n && n.qOverride !== undefined) qq = n.qOverride;
-        if (n && n.type === "pump" && n._q !== undefined) qq = n._q;
+        if (nd && nd.type === "pump" && nd._q !== undefined) qq = nd._q;
+        const cameNew = new Set(flowingParts.length ? fromF : fromS);
         const prev = nodeComp[id];
-        if (!prev || JSON.stringify(prev) !== JSON.stringify(comp) || nodeQ[id] !== qq) {
-          nodeComp[id] = comp;
-          nodeQ[id] = qq;
-          moved = true;
+        const sameCame = came[id] && came[id].size === cameNew.size && [...cameNew].every((x) => came[id].has(x));
+        if (!prev || JSON.stringify(prev) !== JSON.stringify(comp) || nodeQ[id] !== qq || !sameCame) {
+          nodeComp[id] = comp; nodeQ[id] = qq; came[id] = cameNew; moved = true;
         }
       }
       if (!moved) break;
     }
-    return { pipes: pres, nodeComp, canReach };
+    const res = pipes.map((p, i) => {
+      const f = pres[i], r = pres[i + n];
+      if (f && f.flowing) return f;
+      if (r && r.flowing) return r;
+      return f || r || null;
+    });
+    return { pipes: res, nodeComp, canReach };
   }
 
   // ---------------- Durchlässigkeit ----------------
@@ -304,41 +304,20 @@
     st.inflowPorts = inPorts.filter((n) => plant.pipes.some((p, i) => p.to === n.id && r.pipes[i] && r.pipes[i].flowing)).map((n) => n.id);
     // Pass 2: Kammer als Quelle (Ablauf), wenn Zulauf strömt oder entspannt/entlüftet wird
     const outActive = inflow.length > 0 || !!st.step.vent || st.manualVent;
+    const portSrc = plant.nodes.filter((n) => n.type === "port" && n.dir === "out").map((n) => ({ id: n.id, comp: st.chamber.outComp, q: 1 }));
     if (outActive) {
-      for (const n of plant.nodes) if (n.type === "port" && n.dir === "out") sources.push({ id: n.id, comp: st.chamber.outComp, q: 1 });
+      r = solve(plant.nodes, plant.pipes, passable, sources.concat(portSrc), sinks);
     } else {
-      // Stehende Füllung der Auslassleitungen bis zum ersten geschlossenen Ventil
-      for (const n of plant.nodes) if (n.type === "port" && n.dir === "out") sources.push({ id: n.id, comp: st.chamber.outComp, q: 0, still: true });
-    }
-    r = solve(plant.nodes, plant.pipes, passable, sources, sinks);
-    if (!outActive) {
-      // ohne Antrieb strömt aus der Kammer nichts
-      plant.pipes.forEach((p, i) => {
-        if (r.pipes[i] && isDownstreamOfChamber(plant, i)) r.pipes[i].flowing = false;
+      // Kammer abgesperrt: Strömung nur aus den übrigen Quellen; die Auslassleitungen
+      // der Kammer stehen gefüllt bis zum ersten geschlossenen Ventil.
+      r = solve(plant.nodes, plant.pipes, passable, sources, sinks);
+      const still = solve(plant.nodes, plant.pipes, passable, portSrc, new Set());
+      still.pipes.forEach((rec, i) => {
+        if (rec && !r.pipes[i]) r.pipes[i] = Object.assign({}, rec, { flowing: false });
       });
     }
     // Gasphase hinter E-401: Ethanol wird im Abscheider S-401 abgeschieden
     return r;
-  }
-
-  const _down = {};
-  function isDownstreamOfChamber(plant, i) {
-    if (_down.set) return _down.set.has(i);
-    const set = new Set();
-    const outs = plant.nodes.filter((n) => n.type === "port" && n.dir === "out").map((n) => n.id);
-    const frontier = [...outs];
-    const seen = new Set(frontier);
-    while (frontier.length) {
-      const id = frontier.pop();
-      plant.pipes.forEach((p, k) => {
-        if (p.from === id) {
-          set.add(k);
-          if (!seen.has(p.to)) { seen.add(p.to); frontier.push(p.to); }
-        }
-      });
-    }
-    _down.set = set;
-    return set.has(i);
   }
 
   function temperFlows(st) {

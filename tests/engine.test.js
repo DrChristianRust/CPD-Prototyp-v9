@@ -49,6 +49,7 @@ for (let i = 0; i < recipe.length; i++) {
       const st = engine.evaluate(recipe, i, step.expect.s || 0.3, memo);
       if (step.expect.inlet) assert.ok(st.inflowPorts.includes(step.expect.inlet), `Zulauf ${step.expect.inlet} fehlt, ist: ${st.inflowPorts}`);
       if (step.expect.sink) assert.ok(flowingInto(st, step.expect.sink), `kein Durchfluss nach ${step.expect.sink}`);
+      if (step.expect.noInlet) assert.deepEqual(st.inflowPorts, [], "Kammer muss abgesperrt bleiben");
       if (step.expect.sink === null) {
         for (const s of ["F1", "F23", "ABL"]) assert.ok(!flowingInto(st, s), `unerwarteter Abfluss nach ${s}`);
       }
@@ -178,4 +179,51 @@ test("Übertemperatur: TSH-001 schaltet bei 55 °C ab", () => {
   const st = runFault("S2b", 0.3, "overtemp", 25);
   assert.match(evText(st), /TSH-001/);
   assert.ok(st.T < 57, `T=${st.T}`);
+});
+
+// ---------------- Reinigungsrezept und Bypass ----------------
+const clean = CPD.buildRecipe({}, { kind: "clean" });
+const cmemo = engine.buildMemo(clean);
+for (let i = 0; i < clean.length; i++) {
+  const step = clean[i];
+  test(`Reinigung ${step.id}: keine Verriegelung verletzt, Wege wie erwartet`, () => {
+    for (const s of [0.1, 0.5, 0.9]) {
+      const st = engine.evaluate(clean, i, s, cmemo);
+      assert.deepEqual(st.interlocks.filter((x) => !x.ok).map((x) => x.text), [], `s=${s}`);
+    }
+    if (step.expect) {
+      const st = engine.evaluate(clean, i, 0.3, cmemo);
+      if (step.expect.inlet) assert.ok(st.inflowPorts.includes(step.expect.inlet), `Zulauf ${st.inflowPorts}`);
+      if (step.expect.noInlet) assert.deepEqual(st.inflowPorts, []);
+      if (step.expect.sink) assert.ok(flowingInto(st, step.expect.sink), `kein Durchfluss nach ${step.expect.sink}`);
+    }
+  });
+}
+
+test("Reinigung R3: Stickstoff strömt von oben in die Kammer", () => {
+  const i = clean.findIndex((s) => s.id === "R3");
+  const st = engine.evaluate(clean, i, 0.5, cmemo);
+  assert.ok(st.inflowComp.N2 > 0.99, JSON.stringify(st.inflowComp));
+  assert.deepEqual(st.inflowPorts, ["PN2"]);
+});
+
+test("Stickstoff ist im Standardrezept gesperrt (R18)", () => {
+  const i = recipe.findIndex((s) => s.id === "S2a");
+  const st = engine.evaluate(recipe, i, 0.5, memo);
+  assert.ok(engine.openBlocked("XVN2", st));
+});
+
+test("Bypass-Option fügt drei Vorspülschritte ein und lässt sich abschalten", () => {
+  const ids = recipe.map((s) => s.id);
+  assert.ok(ids.indexOf("BP-A") === ids.indexOf("S0b") - 1);
+  assert.ok(ids.indexOf("BP-B2") === ids.indexOf("S3") - 1);
+  const off = CPD.buildRecipe({}, { bypass: false });
+  assert.ok(!off.some((s) => s.bypass));
+});
+
+test("Bypass BP-B2: Ethanol erreicht die NIR-Zelle, nicht die Kammer", () => {
+  const i = recipe.findIndex((s) => s.id === "BP-B2");
+  const st = engine.evaluate(recipe, i, 0.5, memo);
+  const k = plant.pipes.findIndex((p) => p.from === "NIR" && p.to === "J_NIR");
+  assert.ok(st.flow.pipes[k].flowing && st.flow.pipes[k].comp.EtOH > 0.99);
 });

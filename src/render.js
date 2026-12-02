@@ -154,7 +154,8 @@
     txt(zones, 1432, 262, "Niederdruck · Flüssigpfad", "zone-lbl", "end");
     el("rect", { x: 1370, y: 420, width: 220, height: 360, class: "zone nd" }, zones);
     txt(zones, 1380, 772, "Niederdruck · Gaspfad", "zone-lbl", "start");
-    el("line", { x1: 362, y1: 455, x2: 362, y2: 560, class: "border" }, zones);
+    el("line", { x1: 385, y1: 452, x2: 385, y2: 488, class: "border" }, zones);
+    el("line", { x1: 385, y1: 527, x2: 385, y2: 563, class: "border" }, zones);
     el("line", { x1: 1240, y1: 290, x2: 1300, y2: 290, class: "border" }, zones);
     el("line", { x1: 1305, y1: 610, x2: 1305, y2: 670, class: "border" }, zones);
     txt(zones, 600, 812, "rote Doppellinie = Grenze Hochdruck / Niederdruck · Kästen = Niederdruckbereiche", "zone-lbl", "start");

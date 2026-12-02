@@ -44,16 +44,18 @@
   add({ id: "HX201", type: "hx", x: 205, y: 345, tag: "HX-201", short: "Vorlauf-WÜ", name: "Vorlauf-Wärmeübertrager (Gemisch auf Kammertemperatur)", lp: "r" });
   add({ id: "FIC201", type: "instr", x: 205, y: 390, tag: "FIC-201", short: "Coriolis Gemisch", name: "Coriolis-Durchflussmesser Gemisch (Option)", lp: "r" });
   add({ id: "F201", type: "filter", x: 205, y: 435, tag: "F-201", short: "Feinfilter 0,2 µm", name: "Feinfilter Zulauf 0,2 µm PTFE hydrophil", lp: "l" });
+  add({ id: "J_P201", type: "junction", x: 232, y: 470 });
+  add({ id: "PSV201", type: "psv", x: 232, y: 505, tag: "PSV-201", short: "6 bar", name: "Sicherheitsventil Zulauf 6 bar", lp: "l" });
   add({ id: "J_F", type: "junction", x: 260, y: 470 });
-  add({ id: "PSV201", type: "psv", x: 260, y: 505, tag: "PSV-201", short: "6 bar", name: "Sicherheitsventil Zulauf 6 bar", lp: "l" });
-  add({ id: "XV203a", type: "valve", sf: true, x: 320, y: 470, tag: "XV-203a", short: "Zulauf ND", name: "Kugelhahn Zulauf Niederdruckseite (stromlos zu, pneumatisch, Stellungsmeldung, SF-ND)", lp: "t" });
-  add({ id: "PSV204", type: "psv", x: 360, y: 505, tag: "PSV-204", short: "4 bar", name: "Zwischenentlastung Sicherheitsventil 4 bar", lp: "b" });
-  add({ id: "XV203b", type: "valve", sf: true, x: 400, y: 470, tag: "XV-203b", short: "Zulauf HD", name: "Kugelhahn Zulauf Hochdruckseite (stromlos zu, pneumatisch, Stellungsmeldung, SF-ND)", lp: "t" });
+  add({ id: "XV203a", type: "valve", sf: true, x: 310, y: 470, tag: "XV-203a", short: "Zulauf ND", name: "Kugelhahn Zulauf Niederdruckseite (stromlos zu, pneumatisch, Stellungsmeldung, SF-ND)", lp: "t" });
+  add({ id: "PSV204", type: "psv", x: 360, y: 428, tag: "PSV-204", short: "4 bar", name: "Zwischenentlastung Zulauf, Sicherheitsventil 4 bar", lp: "t" });
+  add({ id: "XV203b", type: "valve", sf: true, x: 410, y: 470, tag: "XV-203b", short: "Zulauf HD", name: "Kugelhahn Zulauf Hochdruckseite (stromlos zu, pneumatisch, Stellungsmeldung, SF-ND)", lp: "t" });
   add({ id: "J_IN", type: "junction", x: 460, y: 470 });
   // Vorspül-Bypass
-  add({ id: "XVBPa", type: "valve", sf: true, x: 320, y: 545, tag: "XV-BPa", short: "Bypass ND", name: "Kugelhahn Vorspül-Bypass Niederdruckseite (SF-ND)", lp: "b" });
-  add({ id: "XVBPb", type: "valve", sf: true, x: 400, y: 545, tag: "XV-BPb", short: "Bypass HD", name: "Kugelhahn Vorspül-Bypass Hochdruckseite (SF-ND)", lp: "b" });
-  add({ id: "MK_BP", type: "marker", x: 425, y: 595, short: "→ Sammler AVB", name: "Verbinder: Vorspül-Bypass zum Sammlerblock AVB-401" });
+  add({ id: "XVBPa", type: "valve", sf: true, x: 310, y: 545, tag: "XV-BPa", short: "Bypass ND", name: "Kugelhahn Vorspül-Bypass Niederdruckseite (SF-ND)", lp: "t" });
+  add({ id: "PSVBP", type: "psv", x: 360, y: 585, tag: "PSV-BP", short: "4 bar", name: "Zwischenentlastung Bypass, Sicherheitsventil 4 bar", lp: "b" });
+  add({ id: "XVBPb", type: "valve", sf: true, x: 410, y: 545, tag: "XV-BPb", short: "Bypass HD", name: "Kugelhahn Vorspül-Bypass Hochdruckseite (SF-ND)", lp: "t" });
+  add({ id: "MK_BP", type: "marker", x: 420, y: 612, short: "→ Sammler AVB", name: "Verbinder: Vorspül-Bypass zum Sammlerblock AVB-401" });
   // Stickstoff
   add({ id: "N2SUP", type: "source", medium: "n2", x: 50, y: 640, w: 80, h: 34, tag: "N₂", short: "Stickstoff", name: "Stickstoffversorgung (Hausnetz oder Flasche)" });
   add({ id: "PRN2", type: "reg", x: 150, y: 640, tag: "DM", short: "≤ 0,5 bar", name: "Druckminderer ≤ 0,5 bar + Filter (Stickstoff-Spülung)", lp: "b", fixed: true });
@@ -164,15 +166,15 @@
   pipe("J_B", "P202", [], B);
   pipe("P201", "M201", [[110, 300]]); pipe("P202", "M201", [[405, 300]]);
   pipe("M201", "HX201"); pipe("HX201", "FIC201"); pipe("FIC201", "F201");
-  pipe("F201", "J_F", [[205, 470]]);
-  pipe("J_F", "PSV201", [], { stub: true });
+  pipe("F201", "J_P201", [[205, 470]]); pipe("J_P201", "J_F");
+  pipe("J_P201", "PSV201", [], { stub: true });
   pipe("J_F", "XV203a"); pipe("XV203a", "XV203b"); pipe("XV203a", "PSV204", [[360, 470]], { stub: true });
   pipe("XV203b", "J_IN");
-  pipe("J_F", "XVBPa", [[260, 545]]); pipe("XVBPa", "XVBPb"); pipe("XVBPa", "PSV204", [[360, 545]], { stub: true });
-  pipe("XVBPb", "MK_BP", [[425, 545]]);
+  pipe("J_F", "XVBPa", [[260, 545]]); pipe("XVBPa", "XVBPb"); pipe("XVBPa", "PSVBP", [[360, 545]], { stub: true });
+  pipe("XVBPb", "MK_BP", [[420, 545]]);
   pipe("MK_BP", "MK_BPt", [], { hidden: true });
   pipe("J_IN", "J_T", [[460, 230]]);
-  pipe("J_IN", "J_N");
+  pipe("J_IN", "J_N", [], { bidir: true }); // Stickstoff kann von J_N auch nach oben zu XV-T-ein
   pipe("J_N", "J_C", [[460, 690]]);
   // Stickstoff
   pipe("N2SUP", "PRN2"); pipe("PRN2", "XVN2"); pipe("XVN2", "CVN2"); pipe("CVN2", "J_N");

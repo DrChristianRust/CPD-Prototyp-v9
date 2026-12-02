@@ -43,6 +43,12 @@
     { id: "heat_sc", steps: ["S7"], label: "Heizrate außerhalb des Widom-Bereichs", unit: "K/min", min: 0.1, max: 0.5, step: 0.05, def: 0.3 },
     { id: "heat_w", steps: ["S7"], label: "Heizrate im Widom-Bereich (33–43 °C)", unit: "K/min", min: 0.05, max: 0.3, step: 0.05, def: 0.1 },
     { id: "depr", steps: ["S8"], label: "Entspannrate", unit: "bar/min", min: 0.3, max: 3, step: 0.1, def: 1 },
+    { id: "bp_v", steps: ["BP-A", "BP-B1", "BP-B2"], label: "Vorspülvolumen je Medium", unit: "L", min: 0.2, max: 1.5, step: 0.1, def: 0.4, hint: "Kanal, Mischer, Filter, Bypass und NIR-Zelle bis zur Identitätsprüfung" },
+    { id: "cl_q", steps: ["R1", "R2", "R4"], label: "Förderrate Reinigung", unit: "L/min", min: 0.2, max: 1, step: 0.05, def: 0.5 },
+    { id: "cl_vk_di", steps: ["R1"], label: "Spülvolumen DI-Wasser", unit: "V_K", min: 1, max: 5, step: 0.5, def: 2 },
+    { id: "cl_T", steps: ["R1", "R2"], label: "Temperatur DI-Wasser-Spülung", unit: "°C", min: 25, max: 50, step: 1, def: 40, hint: "unter TSH-001 (55 °C) bleiben" },
+    { id: "cl_vk_et", steps: ["R4"], label: "Spülvolumen Ethanol", unit: "V_K", min: 0.5, max: 3, step: 0.5, def: 1.5 },
+    { id: "cl_n2", steps: ["R3", "R5"], label: "Dauer Stickstoff-Spülung", unit: "min", min: 10, max: 90, step: 5, def: 30 },
   ];
   const defaults = () => Object.fromEntries(PARAMS.map((p) => [p.id, p.def]));
 
@@ -53,8 +59,10 @@
   const r1 = (x) => Math.round(x * 10) / 10;
   const fmt = (x, d) => x.toFixed(d === undefined ? 1 : d).replace(".", ",");
 
-  function buildRecipe(P) {
+  function buildRecipe(P, opt) {
     P = Object.assign(defaults(), P || {});
+    opt = Object.assign({ kind: "standard", bypass: true }, opt || {});
+    if (opt.kind === "clean") return buildClean(P);
     const S = [];
     const step = (o) => S.push(o);
     const qGap = P.v_gap * Q_GAP;
@@ -355,6 +363,113 @@
       temper: { set: [P.T_sc - 5, 37], mode: "kühlen", A: "oben", B: "oben" },
       flags: { films: "trocken (überkritisch getrocknet)" },
       endpoint: "Freigabe Schlüsseltransfer",
+    });
+    if (opt.bypass) insertBypass(S, P);
+    return S;
+  }
+
+  /** Vorspülen über den Bypass XV-BPa/b durch die NIR-Zelle (Identitätsprüfung), vor jedem neuen Medium. */
+  function insertBypass(S, P) {
+    const BP = ["XVBPa", "XVBPb", "XV403a", "XV403b"];
+    const mk = (id, before, title, mv, pump, sink, p, T, flags, extra) => {
+      const i = S.findIndex((s) => s.id === before);
+      const q = 0.3;
+      S.splice(i, 0, Object.assign({
+        id, group: S[i].group, title, dur: r1(P.bp_v / q + 1.5),
+        desc: `Bypass-Option: Kanal und gemeinsamer Pfad werden mit ${fmt(P.bp_v)} L des nächsten Mediums über XV-BPa/b am Kammerzulauf vorbei durch den Sammler und die NIR-Zelle gespült. Die NIR-Messung bestätigt die Identität des Mediums, bevor es die Kammer erreicht. Die Kammer bleibt dabei abgesperrt.`,
+        open: [mv, ...BP, sink], regs: { PCV402: "offen", PCV401: "regelt" },
+        pumps: { [pump]: { q } },
+        chamber: { p, T }, temper: { set: T, mode: "halten", A: "oben", B: "oben" },
+        flags, endpoint: "NIR: Medium erkannt, Spülvolumen erreicht",
+        expect: { sink: sink === "XV412" ? "F23" : "F1", noInlet: true }, bypass: true,
+      }, extra || {}));
+    };
+    mk("BP-A", "S0b", "Vorspülen Kanal A (Startgemisch) über Bypass", "MVA_ST", "P201", "XV411", 0, 25,
+      { films: "trocken", pva: true },
+      { open: ["MVA_ST", ...BP, "XV408", "XV411"], regs: { PCV402: "offen" }, endpoint: "NIR: Startgemisch erkannt (Ablauf drucklos über XV-408)" });
+    mk("BP-B1", "S1a", "Vorspülen Kanal B (DMSO) über Bypass", "MVB_DM", "P202", "XV411", P.stiff_p, 25, { pva: true });
+    mk("BP-B2", "S3", "Vorspülen Kanal B (Ethanol) über Bypass", "MVB_ET", "P202", "XV412", 2, 25, {});
+  }
+
+  /** Monatliches Reinigungsrezept ohne Substrate: DI-Wasser → Ethanol → Stickstoff (R18, XV-408 mit Schlüsselschalter). */
+  function buildClean(P) {
+    const S = [];
+    const step = (o) => S.push(Object.assign({ group: "Reinigung" }, o, { flags: Object.assign({ films: "keine (Reinigung ohne Substrate)", cleaning: true }, o.flags || {}) }));
+    const q = P.cl_q;
+    const OUT_UP = ["XVTAUS", "XV403a", "XV403b", "XV408"];
+    const N2_TOP = ["XVN2", "XVTIN", "XVBAUS", "XV403a", "XV403b", "XV408"];
+    step({
+      id: "R0", group: "Reinigung · Vorbereitung", title: "Kammer leer schließen, DI-Wasser ankuppeln", dur: 10,
+      desc: "Kassette ohne Filme (bzw. mit Zeugenplatten) einsetzen, Deckel schließen. DI-Wasser-Kupplung mit Systemtrenner anschließen. Schlüsselschalter „Reinigung“ setzen: Damit sind XV-408 (drucklos ablassen) und die Stickstoff-Ventile XV-N2/XV-N2b freigegeben (Regel R18).",
+      open: [], regs: {}, pumps: {},
+      chamber: { p: 0, T: 25 }, temper: { set: 25, mode: "halten", A: "oben", B: "oben" },
+      endpoint: "Schlüsselschalter Reinigung, Kupplung dicht",
+    });
+    step({
+      id: "R1", group: "Reinigung · DI-Wasser", title: "DI-Wasser von unten einfluten und spülen", dur: r1(((1 + P.cl_vk_di) * VK) / q),
+      desc: `Dosierpumpe A fördert DI-Wasser (${fmt(q, 2)} L/min) über Mischer, Wärmeübertrager und Filter zur Lanze B1. ${fmt(P.cl_vk_di)} Kammervolumina spülen gelöste Salze, DMSO- und PVA-Reste aus. Ablauf drucklos über N1, NIR-Zelle, PCV-402 offen und XV-408 in den Abfall F1. Kammer auf ${fmt(P.cl_T, 0)} °C (löst PVA).`,
+      open: ["MVA_DI", ...FEED, "XVBIN", ...OUT_UP, "XV411"], regs: { PCV402: "offen" },
+      pumps: { P201: { q } },
+      chamber: { to: "water", dir: "up", p: 0.05, T: [25, P.cl_T], front: 1 / (1 + P.cl_vk_di), bt: [0.9 / (1 + P.cl_vk_di), 1.1 / (1 + P.cl_vk_di)] },
+      temper: { set: [26, P.cl_T + 0.5], mode: "heizen", A: "oben", B: "oben" },
+      endpoint: "Leitfähigkeit / NIR am Ablauf: nur Wasser",
+      expect: { inlet: "PB1", sink: "F1" },
+    });
+    step({
+      id: "R2", group: "Reinigung · DI-Wasser", title: "Lanzen, Äste und Probenahme mit DI-Wasser spülen", dur: 12,
+      desc: "Zulauf weiter über B1. Zusätzlich die Spülausgänge der Lanzen (XV-L1/XV-L2), den Ast B2 (XV-B-aus) und die Probenahme HV-401 öffnen, damit keine ruhenden Abschnitte mit Resten bleiben.",
+      open: ["MVA_DI", ...FEED, "XVBIN", "XVL1", "XVL2", "XVBAUS", ...OUT_UP, "HV401", "XV411"], regs: { PCV402: "offen" },
+      pumps: { P201: { q } },
+      chamber: { to: "water", dir: "none", p: 0.05, T: P.cl_T },
+      temper: { set: P.cl_T + 0.5, mode: "halten", A: "oben", B: "oben" },
+      endpoint: "alle Äste gespült",
+      expect: { inlet: "PB1", sink: "F1" },
+    });
+    step({
+      id: "R3", group: "Reinigung · Stickstoff", title: "Mit Stickstoff von oben entleeren", dur: P.cl_n2,
+      desc: "DI-Wasser-Kupplung abkuppeln. Stickstoff über Druckminderer (≤ 0,5 bar), XV-N2 und CV-N2 zum Kammerzulauf oben (XV-T-ein, Lanze N2). Der Stickstoff drückt das Wasser nach unten über B2, den Sammler, PCV-402 (offen) und XV-408 drucklos in F1. Kammerdruck bleibt ≤ 0,1 bar (SF-ND).",
+      open: N2_TOP.concat(["XV411"]), regs: { PCV402: "offen" }, pumps: {},
+      chamber: { to: "n2", dir: "down", p: 0.05, T: [P.cl_T, 30], front: 0.6, bt: [0.55, 0.8] },
+      temper: { set: 30, mode: "kühlen", A: "oben", B: "oben" },
+      endpoint: "Ablauf nur noch Gas, Waage F1 konstant",
+      expect: { inlet: "PN2", sink: "F1" },
+    });
+    step({
+      id: "R4", group: "Reinigung · Ethanol", title: "Ethanol von unten einfluten und spülen", dur: r1(((1 + P.cl_vk_et) * VK) / q),
+      desc: `Kanal B fördert wasserfreies Ethanol (${fmt(q, 2)} L/min) über B1 in die mit Stickstoff gefüllte Kammer und verdrängt Restwasser. Ablauf drucklos über XV-408, Medienweiche auf F23 (brennbar).`,
+      open: ["MVB_ET", ...FEED, "XVBIN", ...OUT_UP, "XV412"], regs: { PCV402: "offen" },
+      pumps: { P202: { q } },
+      chamber: { to: "etoh", dir: "up", p: 0.05, T: 30, front: 1 / (1 + P.cl_vk_et), bt: [0.9 / (1 + P.cl_vk_et), 1.1 / (1 + P.cl_vk_et)] },
+      temper: { set: 30, mode: "halten", A: "oben", B: "oben" },
+      endpoint: "NIR: Wasser ≤ 0,1 %",
+      expect: { inlet: "PB1", sink: "F23" },
+    });
+    step({
+      id: "R5", group: "Reinigung · Stickstoff", title: "Mit Stickstoff trocken blasen", dur: P.cl_n2,
+      desc: "Stickstoff von oben drückt das Ethanol über B2 nach F23 und trocknet Kammer, Lanzen und Auslass. Thermostat leicht warm (30 °C) für schnelleres Abtrocknen.",
+      open: N2_TOP.concat(["XV412"]), regs: { PCV402: "offen" }, pumps: {},
+      chamber: { to: "n2", dir: "down", p: 0.05, T: 30, front: 0.5, bt: [0.4, 0.7] },
+      temper: { set: 30, mode: "halten", A: "oben", B: "oben" },
+      endpoint: "Taupunkt bzw. NIR: kein Ethanol mehr am Ablauf",
+      expect: { inlet: "PN2", sink: "F23" },
+    });
+    step({
+      id: "R6", group: "Reinigung · Stickstoff", title: "Niederdruckpfad ausblasen (XV-N2b)", dur: 10,
+      desc: "Stickstoff über XV-N2b direkt hinter XV-403b: Er bläst den Niederdruck-Flüssigpfad, den Ablass-Bypass XV-408, die Medienweiche und die Leitung nach F23 aus – nie zur Kammer.",
+      open: ["XVN2b", "XV408", "XV412"], regs: {}, pumps: {},
+      chamber: { to: "n2", dir: "none", p: 0, T: 30 },
+      temper: { set: 28, mode: "halten", A: "oben", B: "oben" },
+      endpoint: "Niederdruckpfad trocken",
+      expect: { sink: "F23", noInlet: true },
+    });
+    step({
+      id: "R7", group: "Reinigung · Abschluss", title: "Abschluss, danach CO₂-Leerlauf mit Zeugenplatten", dur: 10,
+      desc: "Stickstoff zu, Entlüftung HV-001 auf, Schlüsselschalter zurück. Anschließend als eigener Lauf: Standardrezept ab S5 ohne Filme mit Zeugenplatten (CO₂-Leerlauf) als Nachweis, dass Kammer und Leitungen partikel- und rückstandsfrei sind.",
+      open: ["HV001"], regs: {}, pumps: {}, vent: true,
+      chamber: { to: "air", dir: "none", p: 0, T: [30, 25] },
+      temper: { set: 25, mode: "kühlen", A: "oben", B: "oben" },
+      flags: { cleaning: false },
+      endpoint: "Anlage trocken, bereit für den CO₂-Leerlauf",
     });
     return S;
   }
