@@ -22,7 +22,7 @@
   add({ id: "T_ST", type: "tank", role: "source", medium: "start", x: 70, y: 92, w: 78, h: 62, tag: "Tank", short: "Startgemisch 20 L", name: "Vorratstank Startgemisch 60 % DMSO / 40 % Wasser, 20 L" });
   add({ id: "T_DM", type: "tank", role: "source", medium: "dmso", x: 165, y: 92, w: 78, h: 62, tag: "Tank", short: "DMSO 80–100 L", name: "Vorratstank DMSO 80–100 L (Heizmatte 25 °C)" });
   add({ id: "T_ET", type: "tank", role: "source", medium: "etoh", x: 260, y: 92, w: 78, h: 62, tag: "Tank", short: "Ethanol 60 L", name: "Vorratstank Ethanol wasserfrei 60 L" });
-  add({ id: "T_DI", type: "tank", role: "source", medium: "water", x: 355, y: 92, w: 78, h: 62, tag: "Tank", short: "Wasser 20 L", name: "[v9] Wassertank 20 L (entgastes DI-Wasser, N₂-überlagert) für Prozess und Reinigung" });
+  add({ id: "T_DI", type: "tank", role: "source", medium: "water", x: 355, y: 92, w: 78, h: 62, tag: "Tank", short: "Wasser 80–100 L", name: "[v9] Wassertank 80–100 L (entgastes DI-Wasser, N₂-überlagert) für Prozess und Reinigung" });
   // Kanal A: Bodenentnahme, Ventile unter den Tanks, Sammelleitung y = 200
   add({ id: "MVA_ST", type: "valve", x: 70, y: 168, tag: "MV-A1", short: "", name: "Medienwahl-Ventilblock A, Platz Startgemisch (Membranventil, stromlos zu)", lp: "l" });
   add({ id: "MVA_DM", type: "valve", x: 165, y: 168, tag: "MV-A2", short: "", name: "Medienwahl-Ventilblock A, Platz DMSO (Membranventil, stromlos zu)", lp: "l" });

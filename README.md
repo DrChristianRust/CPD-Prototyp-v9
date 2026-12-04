@@ -102,13 +102,15 @@ R&I v7 mit den Änderungen aus v8 und v9.
 **v9 – Medien:**
 
 - Startgemisch **60 % DMSO / 40 % Wasser** (vorher 50/50). S1 beginnt bei 60 %.
-- Der abnehmbare DI-Anschluss ist durch einen **Wassertank 20 L** (entgast,
-  N₂-überlagert, Waage WI-4) ersetzt. Wasser ist Prozess- und Reinigungsmedium:
-  Entnahme über MV-A4 (Kanal A) und neu **MV-B3** (Kanal B, Tauchrohr).
-- Rezeptoption **„Übergang über Wasser“**: Startgemisch → Wasser (von oben, W1a–W1c)
-  → DMSO (von unten in flachen Stufen W2-x, dann kontinuierlich W2c). Keine dritte
-  Pumpe nötig: Jeder Übergang braucht nur zwei Medien auf verschiedenen Kanälen.
-- Neue Regel **R20**: Wasserplätze ab der Ethanolphase gesperrt.
+- Der abnehmbare DI-Anschluss ist durch einen **Wassertank 80–100 L** (wie DMSO;
+  entgast, N₂-überlagert, Waage WI-4) ersetzt. Wasser ist Prozess- und
+  Reinigungsmedium: Entnahme über MV-A4 (Kanal A) und neu **MV-B3** (Kanal B, Tauchrohr).
+- Rezeptoption **„Variante ohne DMSO“** (DMSO nur im Startgemisch):
+  Startgemisch → Wasser von oben (W1a–W1c), PVA in Wasser lösen (S2, Wasser über
+  Kanal B), Wasser → Ethanol in Stufen von oben (S3, Ethanol über Kanal A), dann wie
+  gehabt. Keine dritte Pumpe nötig: Jeder Übergang braucht nur zwei Medien auf
+  verschiedenen Kanälen.
+- Neue Regel **R20**: Wasserplätze ab der reinen Ethanolphase gesperrt (S3, in der Variante ohne DMSO ab S4).
 
 **v8:**
 

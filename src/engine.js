@@ -189,7 +189,7 @@
     chk("R18", "R18: Stickstoff-Ventile XV-N2 / XV-N2b und Filterumgehung XV-F201 nur im Reinigungsrezept",
       !((v.XVN2 || v.XVN2b || v.XVF201) && !st.flags.cleaning), !!(v.XVN2 || v.XVN2b || v.XVF201));
     // [v9] R20: Wasser ist Prozessmedium, aber ab der Ethanolphase gesperrt (Restwasserbudget)
-    chk("R20", "R20: Wasserplätze MV-A4 / MV-B3 ab der Ethanolphase (S3) gesperrt",
+    chk("R20", "R20: Wasserplätze MV-A4 / MV-B3 ab der reinen Ethanolphase gesperrt (S3 bzw. in der Variante ohne DMSO ab S4)",
       !((v.MVA_DI || v.MVB_W) && st.flags.waterLock && !st.flags.cleaning), !!(v.MVA_DI || v.MVB_W));
     // [v9] Nach dem Trockenblasen ist der Zulauf gasgefüllt: erst über den Bypass vorspülen (FIC-201 Dichte stabil)
     chk("R19", "R19: Zulauf zur Kammer (XV-203a/b) erst nach Vorspülen über den Bypass – Dichte FIC-201 stabil, keine Gasblasen",

@@ -21,12 +21,11 @@
   const PARAMS = [
     { id: "fill_v", steps: ["S0b"], label: "Füllrate (Steiggeschwindigkeit des Spiegels)", unit: "mm/s", min: 0.05, max: 1, step: 0.05, def: 0.2, hint: "langsamer = weniger Lufteinschlüsse an Rahmen und Fenstern" },
     { id: "stiff_p", steps: ["S0d"], label: "Prüfdruck Steifigkeitstest", unit: "bar", min: 2.5, max: 4, step: 0.1, def: 3.5, hint: "muss ≤ 4 bar bleiben, sonst sperrt SF-ND die Trennstellen" },
-    { id: "v_gap", steps: ["S1a", "S1b", "S1c", "W1a", "W1b", "W1c", "W2-1", "W2-2", "W2-3", "W2-4", "W2-5", "W2-6", "W2-7", "W2-8", "W2-9", "W2c", "S3", "S4a", "S4c"], label: "Spaltgeschwindigkeit Phase A", unit: "mm/s", min: 0.2, max: 0.8, step: 0.05, def: 0.45, hint: "0,45 mm/s ≈ 0,56 L/min" },
+    { id: "v_gap", steps: ["S1a", "S1b", "S1c", "W1a", "W1b", "W1c", "S3", "S4a", "S4c"], label: "Spaltgeschwindigkeit Phase A", unit: "mm/s", min: 0.2, max: 0.8, step: 0.05, def: 0.45, hint: "0,45 mm/s ≈ 0,56 L/min" },
     { id: "vk_s1", steps: ["S1a", "S1b"], label: "Volumen je Stufe", unit: "V_K", min: 0.8, max: 3, step: 0.1, def: 1.3 },
     { id: "vk_s1c", steps: ["S1c"], label: "Volumen des Gradienten 85 → 100 %", unit: "V_K", min: 2, max: 6, step: 0.5, def: 3 },
-    { id: "vk_w", steps: ["W1a", "W1b", "W2-1", "W2-2", "W2-3", "W2-4", "W2-5", "W2-6", "W2-7", "W2-8", "W2-9"], label: "Volumen je Stufe (Wasserpfad)", unit: "V_K", min: 0.8, max: 3, step: 0.1, def: 1.3 },
-    { id: "w_step", steps: ["W2-1", "W2-2", "W2-3", "W2-4", "W2-5", "W2-6", "W2-7", "W2-8", "W2-9"], label: "Stufenhöhe Wasser → DMSO", unit: "%-Pkt.", min: 10, max: 30, step: 5, def: 15, hint: "Mischungswärme Wasser/DMSO: flache Stufen (≤ 15–20 %-Punkte)" },
-    { id: "vk_wc", steps: ["W1c", "W2c"], label: "Volumen der kontinuierlichen Gradienten", unit: "V_K", min: 2, max: 6, step: 0.5, def: 3 },
+    { id: "vk_w", steps: ["W1a", "W1b"], label: "Volumen je Stufe (Wasserpfad)", unit: "V_K", min: 0.8, max: 3, step: 0.1, def: 1.3 },
+    { id: "vk_wc", steps: ["W1c"], label: "Volumen des Gradienten 20 → 0 % DMSO", unit: "V_K", min: 2, max: 6, step: 0.5, def: 3 },
     { id: "T_pva", steps: ["S2a", "S2b", "S2c", "S2d", "S2e"], label: "Lösetemperatur PVA", unit: "°C", min: 30, max: 45, step: 0.5, def: 38 },
     { id: "heat_pva", steps: ["S2a"], label: "Heizrate", unit: "K/min", min: 0.1, max: 0.5, step: 0.05, def: 0.3 },
     { id: "pva_n", steps: ["S2b"], label: "Anzahl Halte-/Spülzyklen", unit: "", min: 1, max: 6, step: 1, def: 3 },
@@ -160,8 +159,8 @@
         expect: { inlet: "PN2", sink: "F1" },
       });
     } else {
-      // [v9] Variante: Startgemisch → Wasser (von oben, Wasser ist leichter) → DMSO (von unten, stufenweise)
-      const gW = "S1 Startgemisch → Wasser", gD = "S1 Wasser → DMSO";
+      // [v9] Variante ohne DMSO (außer im Startgemisch): Startgemisch → Wasser (von oben, Wasser ist leichter); PVA löst sich danach in Wasser
+      const gW = "S1 Startgemisch → Wasser";
       const qW = qGap;
       const um = (id, group, title, to, p) => step({
         id, group, title, dur: 3,
@@ -191,33 +190,6 @@
         chamber: { to: "water", dir: "down", p: 2, T: 25, front: 0.4, bt: [0.25, 0.75] },
         temper: { set: 25.2, mode: "halten", A: "oben", B: "oben" },
         flags: { pva: true }, endpoint: "DMSO ≤ 1 % (NIR)",
-        expect: { inlet: "PN2", sink: "F1" },
-      });
-      um("UM1", gD, "Richtung umschalten ↓ → ↑", "water", 2);
-      const n = Math.max(1, Math.floor(90 / P.w_step + 1e-9));
-      for (let k = 1; k <= n; k++) {
-        const c = Math.min(0.9, (k * P.w_step) / 100), c0 = ((k - 1) * P.w_step) / 100;
-        step({
-          id: `W2-${k}`, group: gD, title: `${Math.round(c0 * 100)} → ${Math.round(c * 100)} % DMSO, von unten`, dur: durV(P.vk_w, qW),
-          desc: `Kanal A DMSO (${fmt(c * qW, 2)} L/min) + Kanal B Wasser (${fmt((1 - c) * qW, 2)} L/min) ergibt ${Math.round(c * 100)} % DMSO. Aufwärts, weil DMSO schwerer ist. Flache Stufen (${P.w_step} %-Punkte), weil Wasser und DMSO beim Mischen deutlich Wärme freisetzen; der Zulauf wird über HX-201 auf Kammertemperatur gehalten.`,
-          open: ["MVA_DM", "MVB_W", ...FEED, ...UP_LIQ, "XV411"], regs: LIQ_REGS,
-          pumps: { P201: { q: c * qW }, P202: { q: (1 - c) * qW } },
-          chamber: { to: { DMSO: c, H2O: 1 - c }, dir: "up", p: 2, T: 25, front: 0.75, bt: [0.6, 1] },
-          temper: { set: 25, mode: "halten", A: "oben", B: "oben" },
-          flags: { pva: true }, endpoint: `${fmt(P.vk_w)} Kammervolumina, ΔT ≤ 0,3 K`,
-          expect: { inlet: "PB1", sink: "F1" },
-        });
-      }
-      const cl = Math.min(0.9, (n * P.w_step) / 100);
-      um("UM2", gD, "Richtung umschalten ↑ → ↓", { DMSO: cl, H2O: 1 - cl }, 2);
-      step({
-        id: "W2c", group: gD, title: `${Math.round(cl * 100)} → 100 % DMSO, von oben (kontinuierlich)`, dur: durV(P.vk_wc, qW),
-        desc: `Geringer Dichteunterschied → kontinuierlicher Gradient über ${fmt(P.vk_wc)} Kammervolumina, Zulauf oben über N2, Ablauf unten über B2. Zulauf 0,2 K wärmer.`,
-        open: ["MVA_DM", "MVB_W", ...FEED, ...DOWN_LIQ, "XV411"], regs: LIQ_REGS,
-        pumps: { P201: { q: [cl * qW, qW] }, P202: { q: [(1 - cl) * qW, 0] } },
-        chamber: { to: "dmso", dir: "down", p: 2, T: 25, front: 0.4, bt: [0.25, 0.75] },
-        temper: { set: 25.2, mode: "halten", A: "oben", B: "oben" },
-        flags: { pva: true }, endpoint: "Wasser ≤ 1 % (NIR)",
         expect: { inlet: "PN2", sink: "F1" },
       });
     }
@@ -432,12 +404,13 @@
       flags: { films: "trocken (überkritisch getrocknet)" },
       endpoint: "Freigabe Schlüsseltransfer",
     });
+    if (opt.water) waterize(S, P, qGap);
     insertBypass(S, P, opt.bypass, opt.water);
     // [v9] R19: Bis zum Vorspülen BP-A gilt der Zulauf als gasgefüllt (Trockenblasen im Reinigungsrezept)
     // [v9] R20: ab der Ethanolphase sind die Wasserplätze MV-A4/MV-B3 gesperrt
     let primed = false, wlock = false;
     for (const st of S) {
-      if (st.id === "BP-B2" || /^S3/.test(st.group || "")) wlock = true;
+      if (opt.water ? /^S4/.test(st.id) : st.id === "BP-B2" || /^S3/.test(st.group || "")) wlock = true;
       st.flags = Object.assign({}, st.flags || {}, { feedPrimed: primed, waterLock: wlock });
       if (st.id === "BP-A") primed = true;
     }
@@ -445,6 +418,41 @@
   }
 
   /** Vorspülen über den Bypass XV-BPa/b durch die NIR-Zelle (Identitätsprüfung), vor jedem neuen Medium. */
+  /**
+   * [v9] Variante „ohne DMSO“: PVA in Wasser lösen, danach Wasser → Ethanol.
+   * Kanal B führt Wasser (MV-B3), Kanal A ab S3 Ethanol (MV-A3).
+   */
+  function waterize(S, P, qGap) {
+    const swap = (o) => {
+      o.open = o.open.map((v) => (v === "MVA_DM" ? "MVB_W" : v));
+      if (o.pumps.P201 && o.open.includes("MVB_W") && !o.open.includes("MVA_ET")) { o.pumps = { P202: o.pumps.P201 }; }
+      if (o.chamber.to === "dmso") o.chamber.to = "water";
+      o.desc = o.desc.replace(" (DMSO bleibt ≥ 23 °C)", "").replace(/DMSO/g, "Wasser");
+      o.group = o.group.replace("S2 PVA lösen", "S2 PVA in Wasser lösen");
+    };
+    for (const o of S) {
+      if (/^S2/.test(o.id)) swap(o);
+      if (o.id === "S2a") o.desc += " Teilverseiftes PVA (≈ 88 %) löst sich bei 30–45 °C gut in Wasser; vollverseiftes PVA bräuchte deutlich über 80 °C und passt nicht zu TS = 80 °C bzw. TSH-001 [prüfen PVA-Typ].";
+      if (o.id === "S2d") o.endpoint = "PVA ≤ 1 mg/L → PVA-Flag zurück";
+      if (o.id === "S3") {
+        o.group = "S3/S4 Wasser → Ethanol";
+        o.title = "Wasser → Ethanol in Stufen 30/60/100 %, von oben";
+        o.desc = "Kanal A Ethanol (MV-A3), Kanal B Wasser (MV-B3). Großer Dichteunterschied (1,00 → 0,79 g/mL), deshalb Stufen; leichteres Ethanol kommt von oben. Wasser muss für den CO₂-Schritt fast vollständig raus (in CO₂ kaum löslich) – deshalb mehr Austauschvolumen als bei DMSO einplanen. Ablauf brennbar → Medienweiche auf F23.";
+        o.open = ["MVA_ET", "MVB_W", ...FEED, ...DOWN_LIQ, "XV412"];
+        o.pumps = { P201: { q: { steps: [[0, 0.3 * qGap], [0.33, 0.6 * qGap], [0.66, qGap]] } }, P202: { q: { steps: [[0, 0.7 * qGap], [0.33, 0.4 * qGap], [0.66, 0]] } } };
+        o.endpoint = "Wasser ≤ 1 % (NIR) + Lanzenspülung";
+      }
+      if (o.id === "S4a" || o.id === "S4c") {
+        o.group = "S3/S4 Wasser → Ethanol";
+        o.open = o.open.map((v) => (v === "MVB_ET" ? "MVA_ET" : v));
+        o.pumps = { P201: o.pumps.P202 };
+        o.desc = o.desc.replace("über Kanal B", "über Kanal A (MV-A3)");
+        o.endpoint = o.endpoint.replace(/, DMSO ≤ [0-9,]+ %/, "");
+      }
+      if (o.id === "S4b") o.group = "S3/S4 Wasser → Ethanol";
+    }
+  }
+
   function insertBypass(S, P, all, water) {
     const BP = ["XVBPa", "XVBPb", "XV403a", "XV403b"];
     const mk = (id, before, title, mv, pump, sink, p, T, flags, extra) => {
@@ -469,8 +477,10 @@
     if (!all) return;
     if (water) {
       mk("BP-B1", "UM0", "Vorspülen Kanal B (Wasser) über Bypass", "MVB_W", "P202", "XV411", P.stiff_p, 25, { pva: true });
-      mk("BP-A2", "W2-1", "Vorspülen Kanal A (DMSO) über Bypass", "MVA_DM", "P201", "XV411", 2, 25, { pva: true });
-    } else mk("BP-B1", "S1a", "Vorspülen Kanal B (DMSO) über Bypass", "MVB_DM", "P202", "XV411", P.stiff_p, 25, { pva: true });
+      mk("BP-A2", "S3", "Vorspülen Kanal A (Ethanol) über Bypass", "MVA_ET", "P201", "XV412", 2, 25, {});
+      return;
+    }
+    mk("BP-B1", "S1a", "Vorspülen Kanal B (DMSO) über Bypass", "MVB_DM", "P202", "XV411", P.stiff_p, 25, { pva: true });
     mk("BP-B2", "S3", "Vorspülen Kanal B (Ethanol) über Bypass", "MVB_ET", "P202", "XV412", 2, 25, {});
   }
 

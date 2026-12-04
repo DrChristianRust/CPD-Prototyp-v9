@@ -289,23 +289,29 @@ test("[v9] Startgemisch 60 % DMSO; S1a ergibt 70 % DMSO", () => {
   assert.ok(Math.abs((a * 0.6 + b) / (a + b) - 0.7) < 1e-9);
 });
 
-test("[v9] Wasserpfad: Startgemisch → Wasser → DMSO ohne Verriegelungsverletzung", () => {
+test("[v9] Variante ohne DMSO: Startgemisch → Wasser, PVA in Wasser, Wasser → Ethanol", () => {
   const r = CPD.buildRecipe({}, { water: true });
   const ids = r.map((s) => s.id);
-  for (const id of ["UM0", "W1a", "W1c", "UM1", "W2-1", "W2-6", "UM2", "W2c", "BP-A2"]) assert.ok(ids.includes(id), id);
-  assert.ok(!ids.includes("S1a"));
+  for (const id of ["UM0", "W1a", "W1b", "W1c", "S2b", "BP-A2", "S3", "S4c"]) assert.ok(ids.includes(id), id);
+  assert.ok(!ids.includes("S1a") && !ids.some((x) => /^W2/.test(x)));
+  assert.ok(!r.some((s) => (s.open || []).some((v) => v === "MVA_DM" || v === "MVB_DM")), "kein DMSO-Platz offen");
   const m = engine.buildMemo(r);
   r.forEach((s, i) => {
-    const st = engine.evaluate(r, i, 0.5, m);
-    const bad = st.interlocks.filter((x) => !x.ok);
-    assert.deepEqual(bad, [], s.id);
+    for (const f of [0.1, 0.5, 0.9]) {
+      const st = engine.evaluate(r, i, f, m);
+      assert.deepEqual(st.interlocks.filter((x) => !x.ok), [], s.id);
+    }
   });
   const w1a = engine.evaluate(r, ids.indexOf("W1a"), 0.5, m);
-  assert.ok(w1a.inflowComp.H2O > 0.55 && w1a.inflowComp.DMSO > 0.35, JSON.stringify(w1a.inflowComp));
   assert.deepEqual(w1a.inflowPorts, ["PN2"]);
-  const w2 = engine.evaluate(r, ids.indexOf("W2-3"), 0.5, m);
-  assert.deepEqual(w2.inflowPorts, ["PB1"]);
-  assert.ok(Math.abs(w2.inflowComp.DMSO - 0.45) < 0.02, JSON.stringify(w2.inflowComp));
+  assert.ok(Math.abs(w1a.inflowComp.DMSO - 0.4) < 0.02, JSON.stringify(w1a.inflowComp));
+  const s2 = engine.evaluate(r, ids.indexOf("S2b"), 0.9, m);
+  assert.ok(s2.inflowComp.H2O > 0.99, JSON.stringify(s2.inflowComp));
+  const s3 = engine.evaluate(r, ids.indexOf("S3"), 0.2, m);
+  assert.ok(s3.inflowComp.EtOH > 0.25 && s3.inflowComp.H2O > 0.6, JSON.stringify(s3.inflowComp));
+  // R20: in S3 ist Wasser noch erlaubt, ab S4 gesperrt
+  assert.ok(!engine.openBlocked("MVB_W", engine.evaluate(r, ids.indexOf("S3"), 0.5, m)));
+  assert.ok(engine.openBlocked("MVB_W", engine.evaluate(r, ids.indexOf("S4a"), 0.5, m)));
 });
 
 test("[v9] R20: Wasserplätze ab der Ethanolphase gesperrt", () => {
