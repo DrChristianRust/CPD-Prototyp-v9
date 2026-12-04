@@ -114,6 +114,13 @@ R&I v7 mit den Änderungen aus v8 und v9.
   verschiedenen Kanälen.
 - Neue Regel **R20**: Wasserplätze ab der reinen Ethanolphase gesperrt (S3, in der Variante ohne DMSO ab S4).
 
+**v9 – Lanze N2 im Deckel:**
+
+- Die obere Sinterlanze N2 sitzt nicht mehr quer im Kopfraum, sondern bündig in
+  einer Nut der kegelförmigen Deckelunterseite. Der Schacht ist von oben frei zum
+  Einführen der Kassette. Zuleitung und Spülausgang N2-Sp laufen als Rohrwendeln
+  zum Deckel (wie N1/IB-1). In S0c ist XV-L2 offen, damit Luft aus der Lanze entweicht.
+
 **v9 – Spritzenpumpe:**
 
 - P-301 ist jetzt eine **Chemyx HP1** (1 t Schubkraft) mit Edelstahlzylinder

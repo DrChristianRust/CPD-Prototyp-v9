@@ -96,8 +96,8 @@
     });
     step({
       id: "S0c", group: "S0 Beladen", title: "Entlüften und Druck auf 2 bar", dur: 15,
-      desc: "XV-408 schließt, der Niederdruck-Gegendruckregler PCV-401 hält 2 bar. Mit kleinem Durchfluss weiter entlüften, bis der Blasensensor QS-402 5 min frei meldet.",
-      open: ["MVA_ST", ...FEED, ...UP_LIQ, "XV411"], regs: LIQ_REGS,
+      desc: "XV-408 schließt, der Niederdruck-Gegendruckregler PCV-401 hält 2 bar. Mit kleinem Durchfluss weiter entlüften, bis der Blasensensor QS-402 5 min frei meldet. [v9] XV-L2 ist mit offen: Die Lanze N2 sitzt jetzt im Deckel, oberhalb des Spiegels beim Fluten – über ihren Spülausgang wird die Luft aus der Lanze mit verdrängt.",
+      open: ["MVA_ST", ...FEED, ...UP_LIQ, "XVL2", "XV411"], regs: LIQ_REGS,
       pumps: { P201: { q: 0.08 } },
       chamber: { to: "start", dir: "none", p: [0.1, 2], T: 25 },
       temper: { set: 25, mode: "halten", A: "oben", B: "oben" },

@@ -94,11 +94,11 @@
   add({ id: "XVTIN", type: "valve", x: 585, y: 230, tag: "XV-T-ein", short: "Zulauf oben", name: "Kugelhahn Zulauf oben (stromlos zu, pneumatisch, Stellungsmeldung)", lp: "t" });
   add({ id: "XVBIN", type: "valve", x: 585, y: 690, tag: "XV-B-ein", short: "Zulauf unten", name: "Kugelhahn Zulauf unten (stromlos zu, pneumatisch, Stellungsmeldung)", lp: "b" });
   add({ id: "KAM", type: "chamber", x: 720, y: 460, w: 200, h: 380, tag: "D-01", short: "Druckkammer", name: "Druckkammer D-01, Monoblock 1.4404, PS 120 bar, 6 Filmplätze" });
-  add({ id: "PN2", type: "port", dir: "in", x: 650, y: 270, tag: "N2", short: "Lanze oben", name: "Stutzen N2 oben mit Sinterlanze (Zulauf von oben)" });
+  add({ id: "PN2", type: "port", dir: "in", x: 650, y: 270, tag: "N2", short: "Lanze im Deckel", name: "[v9] Stutzen N2 im Deckel, Sinterlanze bündig in einer Nut der Kegelunterseite (Zulauf von oben)" });
   add({ id: "PB1", type: "port", dir: "in", x: 650, y: 650, tag: "B1", short: "Lanze unten", name: "Stutzen B1 unten mit Sinterlanze (Zulauf von unten)" });
   add({ id: "PN1", type: "port", dir: "out", x: 720, y: 270, tag: "N1", short: "Scheitel", name: "Stutzen N1 Scheitel (Auslass oben, Entlüftung)" });
   add({ id: "PB2", type: "port", dir: "out", x: 720, y: 650, tag: "B2", short: "tiefster Punkt", name: "Stutzen B2 tiefster Punkt (Auslass unten)" });
-  add({ id: "PN2S", type: "port", dir: "out", x: 790, y: 270, tag: "N2-Sp", short: "Lanzenspülung", name: "Spülausgang der Lanze N2" });
+  add({ id: "PN2S", type: "port", dir: "out", x: 790, y: 270, tag: "N2-Sp", short: "Lanzenspülung", name: "[v9] Spülausgang der Lanze N2 im Deckel" });
   add({ id: "PB1S", type: "port", dir: "out", x: 790, y: 650, tag: "B1-Sp", short: "Lanzenspülung", name: "Spülausgang der Lanze B1" });
 
   // ---------------- Auslass Hochdruck ----------------
