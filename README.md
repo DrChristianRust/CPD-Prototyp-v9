@@ -105,7 +105,8 @@ R&I v7 mit den Änderungen aus v8 und v9.
 - Der abnehmbare DI-Anschluss ist durch einen **Wassertank 80–100 L** (wie DMSO;
   entgast, N₂-überlagert, Waage WI-4) ersetzt. Wasser ist Prozess- und
   Reinigungsmedium: Entnahme über MV-A4 (Kanal A) und neu **MV-B3** (Kanal B, Tauchrohr).
-- Rezeptoption **„Variante ohne DMSO“** (DMSO nur im Startgemisch):
+- Auswahl **„PVA lösen mit“**: *DMSO* (wie bisher, Startgemisch → DMSO → Ethanol) oder
+  *Wasser* (DMSO nur im Startgemisch):
   Startgemisch → Wasser von oben (W1a–W1c), PVA in Wasser lösen (S2, Wasser über
   Kanal B), Wasser → Ethanol in Stufen von oben (S3, Ethanol über Kanal A), dann wie
   gehabt. Keine dritte Pumpe nötig: Jeder Übergang braucht nur zwei Medien auf

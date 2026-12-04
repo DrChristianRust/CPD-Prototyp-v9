@@ -48,7 +48,12 @@
         <option value="clean">Reinigung mit Stickstoff (monatlich)</option>
       </select>
       <label class="chk" id="bpwrap"><input type="checkbox" id="bypass" checked> Zusätzlich vor jedem Medienwechsel über Bypass vorspülen</label>
-      <label class="chk" id="wwrap"><input type="checkbox" id="water"> Variante ohne DMSO: Startgemisch → Wasser, PVA in Wasser lösen, Wasser → Ethanol</label>
+      <label class="sel" id="wwrap">PVA lösen mit
+        <select id="water" aria-label="Lösemittel für das PVA">
+          <option value="dmso" selected title="Startgemisch → DMSO → Ethanol">DMSO (wie bisher)</option>
+          <option value="water" title="Startgemisch → Wasser → Ethanol">Wasser (ohne DMSO)</option>
+        </select>
+      </label>
       <div id="steps"></div>
     </aside>
 

@@ -128,7 +128,7 @@
     rebuild(); tick();
   });
   $("#water").addEventListener("change", (e) => {
-    state.water = e.target.checked;
+    state.water = e.target.value === "water";
     clearFault();
     rebuild(); tick();
   });
