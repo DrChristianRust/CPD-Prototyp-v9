@@ -12,7 +12,7 @@ Temperierkreis geschaltet ist.
 
 ## 3D-Modell der Kammer
 
-`3d/index.html` zeigt die Druckkammer D-01 als drehbares 3D-Modell (eigenes WebGL, ohne Abhängigkeiten): Schnittansicht, Temperierplatten, Deckel abheben und schwenken, Kassette von oben einführen, Erklärung zu jedem Bauteil. Link auch oben in der Simulation.
+`3d/index.html` zeigt die Druckkammer D-01 als drehbares 3D-Modell (eigenes WebGL, ohne Abhängigkeiten): Schnittansicht, Temperierplatten mit Mäanderkanälen, Graphitfolie, Anschlüssen und Trimmheizung, Isolierung mit Blechmantel, Deckel abheben und schwenken, Kassette von oben einführen, Erklärung zu jedem Bauteil. Link auch oben in der Simulation.
 
 ## Starten
 
@@ -122,7 +122,9 @@ R&I v7 mit den Änderungen aus v8 und v9.
 
 - Die obere Sinterlanze N2 sitzt nicht mehr quer im Kopfraum, sondern als gerades
   Sinterrohr mit zwei Rohrbögen in einer Längsnut der Deckelunterseite (Deckel 60 mm),
-  von unten mit Überwurfmuttern eingeschraubt; die Nutdecke mündet in N1. Der Schacht ist von oben frei zum
+  von unten mit Überwurfmuttern eingeschraubt; die Nutdecke mündet in N1. Die Lanze B1
+  ist gleich gebaut: in einer Sammelrinne des Bodenflanschs (60 mm), Bögen nach unten,
+  Rinnenboden fällt zu B2 ab. Der Schacht ist von oben frei zum
   Einführen der Kassette. Zuleitung und Spülausgang N2-Sp laufen als Rohrwendeln
   zum Deckel (wie N1/IB-1). In S0c ist XV-L2 offen, damit Luft aus der Lanze entweicht.
 

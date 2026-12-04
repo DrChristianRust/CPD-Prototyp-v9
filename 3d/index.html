@@ -47,6 +47,8 @@
     <h2>Ansicht</h2>
     <label class="row"><input type="checkbox" id="cut" checked> Schnitt: vordere Hälfte ausblenden</label>
     <label class="row"><input type="checkbox" id="plates" checked> Temperierplatten (Aluminium)</label>
+    <label class="row"><input type="checkbox" id="chan"> Kanäle in den Platten zeigen</label>
+    <label class="row"><input type="checkbox" id="ins" checked> Isolierung mit Blechmantel</label>
     <label class="row"><input type="checkbox" id="tags" checked> Beschriftungen</label>
     <div class="slider">
       <span><b>Deckel abheben</b><em id="lidv">geschlossen</em></span>
@@ -214,7 +216,7 @@
   // =====================================================================
   //  Modell
   // =====================================================================
-  const SX = 196, SZ = 126, W = 45, H = 360, TL = 60, TB = 50;
+  const SX = 196, SZ = 126, W = 45, H = 360, TL = 60, TB = 60;
   const OX = SX + 2 * W, OZ = SZ + 2 * W;
   const FY0 = 58, FH = 250, FW = 188;
   const CONE = 12;            // Anstieg Kegel (überhöht)
@@ -239,8 +241,27 @@
     box(SX, H, W, 0, H / 2, -(SZ / 2 + W / 2)), box(SX, H, W, 0, H / 2, SZ / 2 + W / 2),
   ]));
   // Bodenflansch
-  const pFl = part("flange", "Bodenflansch", "1.4404, 50 mm, verschraubt, FFKM-Dichtung mit Leckagebohrung. Trägt das Bodenplenum mit 2° Gefälle zum tiefsten Punkt B2.", 0x96a1ad);
-  mesh(pFl, box(OX, TB, OZ, 0, -TB / 2, 0));
+  const pFl = part("flange", "Bodenflansch mit Sammelrinne", "1.4404, 60 mm (wegen der Rinne 10 mm dicker als bisher geplant, Festigkeit nachweisen), verschraubt, FFKM-Dichtung mit Leckagebohrung. Die Oberseite fällt mit 2° zur Sammelrinne ab. In der Rinne liegt die Lanze B1; ihr Boden fällt zur Mitte ab, wo B2 als tiefster Punkt sitzt – schwere Reste (DMSO, PVA-Lösung) laufen dorthin.", 0x96a1ad);
+  {
+    const ah = SX / 2, Gb = 11, zc = 0, RD = 30;   // halbe Rinnenbreite, Lage, Tiefe in der Mitte
+    const floorY = (x) => -(RD - 6 * Math.abs(x) / ah);          // Rinnenboden: −24 am Rand, −30 in der Mitte
+    const g = new Geo(), NX = 28;
+    for (let i = 0; i < NX; i++) {
+      const x0 = -ah + (2 * ah * i) / NX, x1 = -ah + (2 * ah * (i + 1)) / NX;
+      g.quad([x0, floorY(x0), zc - Gb], [x0, floorY(x0), zc + Gb], [x1, floorY(x1), zc + Gb], [x1, floorY(x1), zc - Gb]);
+      for (const zz of [zc - Gb, zc + Gb]) g.quad([x0, 0, zz], [x1, 0, zz], [x1, floorY(x1), zz], [x0, floorY(x0), zz]);
+    }
+    for (const xx of [-ah, ah]) g.quad([xx, 0, zc - Gb], [xx, 0, zc + Gb], [xx, floorY(xx), zc + Gb], [xx, floorY(xx), zc - Gb]);
+    const zF0 = -OZ / 2, zF1 = OZ / 2;
+    mesh(pFl, merge([
+      g,
+      box(OX, TB - 32, OZ, 0, -(32 + TB) / 2, 0),                                   // massiver Teil unter der Rinne
+      box(OX, 32, (zc - Gb) - zF0, 0, -16, (zF0 + zc - Gb) / 2),                    // neben der Rinne
+      box(OX, 32, zF1 - (zc + Gb), 0, -16, (zF1 + zc + Gb) / 2),
+      box(W, 32, 2 * Gb, -(ah + W / 2), -16, zc), box(W, 32, 2 * Gb, ah + W / 2, -16, zc),
+    ]));
+    pFl.floorY = floorY;
+  }
   // Lochplatte mit 7 Lochreihen
   const pLoch = part("loch", "Lochplatte D-08", "7 Lochreihen genau unter den Spaltmitten. Ihr Widerstand ist ≥ 10-mal größer als der der Spalte – so verteilt sich der Strom gleichmäßig auf alle Spalte, Fertigungstoleranzen gleichen sich aus.", 0xa4afba);
   mesh(pLoch, box(SX, 4, SZ, 0, 28, 0));
@@ -252,11 +273,25 @@
   const pSinter = part("sinter", "Sinterplatte D-08b (Strahlbrecher)", "10 mm über der Lochplatte. Löst die kleinen Strahlen aus den Bohrungen auf, damit sie in reinem CO₂ nicht bis an die Filmunterkante reichen. Zugleich letzter Partikelfilter; herausnehmbar und mit warmem Wasser reinigbar.", 0x8d969f);
   mesh(pSinter, box(SX, 5, SZ, 0, 42, 0));
   // Lanze B1
-  const pB1 = part("b1", "Lanze B1 im Bodenplenum (Zulauf unten)", "Sinterlanze im Plenum unter der Lochplatte: Zulauf von unten für Fluten, Aufwärtsschritte und CO₂ in S6 – ohne Freistrahl. Spülausgang B1-Sp am anderen Ende.", 0x4f86c6);
-  mesh(pB1, merge([cyl(5, 172, "x", [0, 13, zL]), cyl(4, 110, "y", [-86, -45, zL]), cyl(4, 110, "y", [86, -45, zL])]));
+  // Lanze B1: wie N2 – gerades Sinterrohr, Rohrbögen nach unten, Überwurfmuttern von oben in den Bodenflansch
+  const pB1 = part("b1", "Lanze B1 in der Sammelrinne (Zulauf unten)", "Gerades Sinterrohr Ø 12 mm in der Sammelrinne des Bodenflanschs, unterhalb der Flanschoberkante – das Plenum darüber bleibt frei. An beiden Enden Vollrohr-Bögen senkrecht nach unten in zwei Flanschbohrungen: links Zulauf B1, rechts Spülausgang B1-Sp. Eingesetzt wird sie von oben bei ausgebauter Kassette, Sinter- und Lochplatte, mit je einer Überwurfmutter und FFKM-O-Ring (Dichtung im Druckraum, ein Leck wäre nur ein Bypass ins Plenum). Zulauf von unten für Fluten, Aufwärtsschritte und CO₂ in S6.", 0x4f86c6);
+  const pB1s = part("b1s", "Sinterbereich der Lanze B1", pB1.desc, 0x8fb3dc, { legend: false });
+  pB1s.link = pB1;
+  {
+    const LYb = -11, LXb = 80, LRb = 6, BRb = 10;
+    mesh(pB1s, cyl(LRb, 2 * LXb, "x", [0, LYb, 0]));
+    const bendB = (sx) => { const pts = []; for (let i = 0; i <= 12; i++) { const t = (i / 12) * Math.PI / 2; pts.push([sx * (LXb + BRb * Math.sin(t)), LYb - BRb * (1 - Math.cos(t)), 0]); } return tube(pts, LRb - 1, 14); };
+    const legB0 = LYb - BRb, legB1 = -TB - 75;
+    mesh(pB1, merge([bendB(-1), bendB(1),
+      cyl(LRb - 1, legB0 - legB1, "y", [-(LXb + BRb), (legB0 + legB1) / 2, 0]), cyl(LRb - 1, legB0 - legB1, "y", [LXb + BRb, (legB0 + legB1) / 2, 0])]));
+    const pNutB = part("nutsB", "Überwurfmuttern der Lanze B1", "Je eine Überwurfmutter mit FFKM-O-Ring am Rinnenboden; die Lanze wird damit von oben eingesetzt und gewechselt.", 0x59636e, { legend: false });
+    pNutB.link = pB1;
+    const ny = pFl.floorY(LXb + BRb) + 4;
+    mesh(pNutB, merge([cyl(10, 8, "y", [-(LXb + BRb), ny, 0], 6), cyl(10, 8, "y", [LXb + BRb, ny, 0], 6)]));
+  }
   // B2
   const pB2 = part("b2", "B2 – tiefster Punkt (Auslass unten)", "Auslass unten für Abwärtsschritte; hier kommen schwere Reste (DMSO, gelöstes PVA) zuletzt an. Bewusst ohne Ablassventil: kein Totraum, kein versehentliches Leerlaufen.", 0x6c7a89);
-  mesh(pB2, cyl(5, 120, "y", [0, -60, -8]));
+  mesh(pB2, cyl(5, TB + 75 - 30, "y", [0, -30 - (TB + 75 - 30) / 2, 0]));
   // Kassette
   const pFrame = part("frames", "Filmrahmen (6 Plätze)", "6 Rahmen 188 × 250 × 3 mm senkrecht mit 18 mm Teilung, 8 mm Spalt; Außenspalte ≈ 13 mm. Fensterkanten mit Fasen ≥ 60°, damit keine Blasen oder Reste an der Filmkante hängen bleiben.", 0x76838f, { group: "cas" });
   const pFilm = part("films", "Freitragende Filme", "Die Membranen im Rahmenfenster. Sie verlassen die Flüssigkeit vom Fluten bis zur überkritischen Trocknung nie – kein Meniskus.", 0x6cc3ad, { group: "cas", alpha: 0.6 });
@@ -314,7 +349,7 @@
   pN2s.link = pN2;
   mesh(pN2s, cyl(LR, 2 * LX, "x", [0, LY, 0]));
   const bend = (sx) => { const pts = []; for (let i = 0; i <= 12; i++) { const t = (i / 12) * Math.PI / 2; pts.push([sx * (LX + BR * Math.sin(t)), LY + BR * (1 - Math.cos(t)), 0]); } return tube(pts, LR - 1, 14); };
-  const legTop = H + CONE + TL + 40, legBot = LY + BR;
+  const legTop = H + CONE + TL + 58, legBot = LY + BR;
   const nutY = ceilY(LX + BR) - 4;
   mesh(pN2, merge([
     bend(-1), bend(1),
@@ -334,12 +369,12 @@
   // N1 + IB-1: Bohrung beginnt an der höchsten Stelle der Nutdecke
   const LTOP = H + CONE + TL;
   const pN1 = part("n1", "N1 Scheitel + Instrumentenblock IB-1", "Höchster Punkt: Die Bohrung N1 beginnt an der höchsten Stelle der Nutdecke. Entlüftung, Auslass oben, CO₂-Abgas in S7/S8. Darauf IB-1 mit PT-001, PT-003, PSH-001 (105 bar), PSH-002a (5 bar) und den Anschlüssen von PSV-001 (115 bar) und BD-001 (125 bar) – vor jeder Absperrung.", 0x4d5b6a, { group: "lid", clip: false });
-  mesh(pN1, merge([cyl(6, LTOP + 45 - ceilY(0), "y", [0, (LTOP + 45 + ceilY(0)) / 2, 0]), box(90, 34, 40, 0, LTOP + 62, 0)]));
+  mesh(pN1, merge([cyl(6, LTOP + 58 - ceilY(0), "y", [0, (LTOP + 58 + ceilY(0)) / 2, 0]), box(90, 34, 40, 0, LTOP + 75, 0)]));
   const pSafe = part("psv", "PSV-001 und BD-001", "Sicherheitsventil 115 bar und Berstscheibe 125 bar parallel auf IB-1; Abblaseleitung ins Freie.", 0xe0752d, { group: "lid", clip: false });
-  mesh(pSafe, merge([cyl(9, 40, "y", [-26, LTOP + 99, 0]), cyl(9, 28, "y", [26, LTOP + 93, 0])]));
+  mesh(pSafe, merge([cyl(9, 40, "y", [-26, LTOP + 112, 0]), cyl(9, 28, "y", [26, LTOP + 106, 0])]));
   // Mediumfühler
   const pTM = part("tm", "Mediumfühler TM-2 (N4) und TM-1 (B3)", "Pt100 oben (durch den Deckel) und unten (durch den Bodenflansch). Ihr Unterschied steuert die Schichtungsregel. Keine Bohrungen in den Seitenwänden, damit die Temperierplatten durchgehend anliegen.", 0x8a5cc2);
-  mesh(pTM, cyl(3, 80, "y", [-55, 5, -56]));
+  mesh(pTM, cyl(3, 100, "y", [-55, -40, 30]));
   const pTM2 = part("tm2", "Mediumfühler TM-2 (N4)", pTM.desc, 0x8a5cc2, { group: "lid", legend: false });
   mesh(pTM2, cyl(3, 100, "y", [55, H + 48, -56]));
   pTM2.link = pTM;
@@ -350,19 +385,96 @@
   const pStud = part("studs", "Stiftschrauben M16 (D-02)", "Je ≈ 12 Stiftschrauben für Deckel und Bodenflansch (EN 10269). Bei 120 bar wirken ≈ 400 kN auf den Deckel.", 0x59636e, { group: "lid" });
   mesh(pStud, merge(studPos.map(([x, z]) => cyl(8, TL + CONE + 54, "y", [x, H + (TL + CONE + 54) / 2 - 2, z], 12))));
   const pStudB = part("studsB", "Stiftschrauben Bodenflansch", pStud.desc, 0x59636e, { legend: false });
-  mesh(pStudB, merge(studPos.map(([x, z]) => cyl(8, 84, "y", [x, -28, z], 12))));
+  mesh(pStudB, merge(studPos.map(([x, z]) => cyl(8, TB + 54, "y", [x, -(TB + 54) / 2 + 2, z], 12))));
   pStudB.link = pStud;
-  // Temperierplatten
-  const pPl = part("plates", "Temperierplatten (EN AW-6082, 15 mm)", "6 Platten mit gebohrten Mäanderkanälen, aufgeschraubt mit Graphitfolie: 2 Breitseiten, 2 Schmalseiten (je in 2 Höhenzonen), Deckel und Boden. Die Schmalseiten sind der Hauptwärmepfad zu den inneren Spalten.", 0xdfe4e8);
-  const PH = 340;
-  mesh(pPl, merge([
-    box(OX, PH, 15, 0, H / 2, -(OZ / 2 + 8)), box(OX, PH, 15, 0, H / 2, OZ / 2 + 8),
-    box(15, PH, OZ - 1, -(OX / 2 + 8), H / 2, 0), box(15, PH, OZ - 1, OX / 2 + 8, H / 2, 0),
-    box(OX, 15, OZ, 0, -TB - 8, 0),
-  ]));
-  const pPlL = part("platesL", "Temperierplatte Deckel", pPl.desc + " Die Deckelplatte hat Aussparungen für N1, N2, N2-Sp und TM-2 und trägt die Trimmheizung.", 0xdfe4e8, { group: "lid", legend: false });
-  mesh(pPlL, box(OX, 15, OZ, 0, H + CONE + TL + 8, 0));
+  // Temperierplatten (je Seite 2 Höhenzonen), Graphitfolie, Mäanderkanäle, Anschlüsse, Trimmheizung
+  const PT = 15, FO = 1.6, FT = 0.8;                       // Plattendicke, Abstand Block–Platte, Foliendicke (dargestellt)
+  const pPl = part("plates", "Temperierplatten (EN AW-6082, 15 mm)", "10 Platten mit gebohrten Mäanderkanälen Ø 8 mm (mit Stopfen verschlossen), aufgeschraubt mit M8-Schrauben im 80-mm-Raster in Sacklöchern: je 2 Platten (obere/untere Höhenzone) an beiden Breit- und Schmalseiten, dazu Deckel- und Bodenplatte. Wasser/Glykol aus dem Thermostat, ≤ 0,5 bar. Die Schmalseiten sind der Hauptwärmepfad zu den inneren Spalten; Kreis B (Breitseiten) läuft über das Mischventil TV-T05 etwas kühler.", 0xdfe4e8);
+  const pFoil = part("foil", "Graphitfolie 0,5 mm", "Kontaktschicht zwischen Kammer und Platte (beständig, nicht ausgasend). Gleicht Unebenheiten aus; Wärmeleitpaste wird wegen Lösemittelkontakt nicht verwendet.", 0x2a2f35, { legend: false });
+  pFoil.link = pPl;
+  const pCh = part("channels", "Mäanderkanäle Ø 8 mm", "Gebohrte Kanäle in jeder Platte, Zu- und Ablauf an den Enden. Keine gefrästen Kanäle mit O-Ring-Deckel (Leckagerisiko).", 0xe07a3a, { legend: false });
+  pCh.link = pPl;
+  const pFit = part("fittings", "Anschlüsse der Plattenkreise", "Zu- und Ablauf jeder Platte, durch die Isolierung geführt; Schläuche zu den Verteilerbalken mit den Umkehrbrücken XV-T41…48.", 0x3f7fbf, { legend: false });
+  pFit.link = pPl;
+  const pPlL = part("platesL", "Temperierplatte Deckel mit Trimmheizung", "Deckelplatte mit Aussparungen für N1, N2, N2-Sp, TM-2 und die Stiftschrauben. Darauf die Trimmheizung (100–150 W, Ex) mit eigenem Begrenzer TSH-T06: Deckel in S8 0,5 K wärmer als die Kammer, damit dort nichts kondensiert.", 0xdfe4e8, { group: "lid", legend: false });
   pPlL.link = pPl;
+  const pHeat = part("trim", "Trimmheizung im Deckel", pPlL.desc, 0xc9302c, { group: "lid", legend: false });
+  pHeat.link = pPl;
+  const pChL = part("channelsL", "Mäanderkanäle Deckelplatte", pCh.desc, 0xe07a3a, { group: "lid", legend: false });
+  pChL.link = pPl;
+  const pFoilL = part("foilL", "Graphitfolie Deckel", pFoil.desc, 0x2a2f35, { group: "lid", legend: false });
+  pFoilL.link = pPl;
+  const plateG = [], foilG = [], chG = [], fitG = [];
+  // Mäander in einer Plattenebene: map(u, v) → Weltkoordinate, Breite U, Höhe V
+  function meander(map, U, V, step) {
+    const rows = Math.max(2, Math.floor((V - 20) / step) + 1), pts = [];
+    for (let r = 0; r < rows; r++) {
+      const v = -V / 2 + 10 + (r * (V - 20)) / (rows - 1), u0 = r % 2 ? U / 2 - 14 : -U / 2 + 14, u1 = -u0;
+      pts.push(map(u0, v), map(u1, v));
+    }
+    return { tube: tube(pts, 4, 8), ends: [pts[0], pts[pts.length - 1]] };
+  }
+  const yZones = [[8, 178], [182, 352]];
+  const zW = OZ / 2, xW = OX / 2;
+  for (const sz of [-1, 1]) for (const [y0, y1] of yZones) {                       // Breitseiten
+    const yc = (y0 + y1) / 2, hh = y1 - y0, zc = sz * (zW + FO + PT / 2);
+    plateG.push(box(OX, hh, PT, 0, yc, zc)); foilG.push(box(OX - 2, hh - 2, FT, 0, yc, sz * (zW + FO / 2)));
+    const m = meander((u, v) => [u, yc + v, zc], OX, hh, 30); chG.push(m.tube);
+    for (const e of m.ends) fitG.push(cyl(5, 60, "z", [e[0], e[1], sz * (zW + FO + PT + 30)], 10));
+  }
+  for (const sx of [-1, 1]) for (const [y0, y1] of yZones) {                       // Schmalseiten
+    const yc = (y0 + y1) / 2, hh = y1 - y0, xc = sx * (xW + FO + PT / 2);
+    plateG.push(box(PT, hh, OZ, xc, yc, 0)); foilG.push(box(FT, hh - 2, OZ - 2, sx * (xW + FO / 2), yc, 0));
+    const m = meander((u, v) => [xc, yc + v, u], OZ, hh, 30); chG.push(m.tube);
+    for (const e of m.ends) fitG.push(cyl(5, 60, "x", [sx * (xW + FO + PT + 30), e[1], e[2]], 10));
+  }
+  {                                                                               // Bodenplatte
+    const yc = -TB - FO - PT / 2;
+    plateG.push(box(OX, PT, OZ, 0, yc, 0)); foilG.push(box(OX - 2, FT, OZ - 2, 0, -TB - FO / 2, 0));
+    const m = meander((u, v) => [u, yc, v], OX, OZ, 30); chG.push(m.tube);
+    for (const e of m.ends) fitG.push(cyl(5, 60, "y", [e[0], yc - 38, e[2]], 10));
+  }
+  mesh(pPl, merge(plateG)); mesh(pFoil, merge(foilG)); mesh(pCh, merge(chG)); mesh(pFit, merge(fitG));
+  {                                                                               // Deckelplatte
+    const yc = LTOP + FO + PT / 2;
+    mesh(pPlL, box(OX, PT, OZ, 0, yc, 0)); mesh(pFoilL, box(OX - 2, FT, OZ - 2, 0, LTOP + FO / 2, 0));
+    mesh(pChL, meander((u, v) => [u, yc, v], OX, OZ, 30).tube);
+    mesh(pHeat, merge([box(150, 3, 40, 0, LTOP + FO + PT + 1.5, -70), box(150, 3, 40, 0, LTOP + FO + PT + 1.5, 70)]));
+  }
+  // Isolierung: 32 mm geschlossenzelliger Elastomerschaum mit Dampfsperre, außen Blechmantel; abnehmbare Halbschalen
+  const IT = 31, CL = 1, GP = 0.8;
+  const xi = xW + FO + PT + 0.6, zi = zW + FO + PT + 0.6, xo = xi + IT + GP, zo = zi + IT + GP;
+  const yB = -TB - FO - PT - 0.6, yBo = yB - IT - GP;
+  const pIns = part("ins", "Isolierung (Elastomerschaum 32 mm, Blechmantel)", "Geschlossenzelliger Elastomerschaum 32 mm mit Dampfsperre – bei 12 °C Kammertemperatur würde sonst im Sommer Wasser kondensieren. Außen geerdeter Blechmantel (Schutz vor Lösemitteln, keine großen isolierenden Flächen in der Ex-Zone). Als abnehmbare Halbschalen mit Schnellverschlüssen für Wartung und Prüfungen; der Deckel hat eine eigene Haube, die auch die Schrauben umschließt. Wärmeverlust ≈ 10 W an der Kammer.", 0x30353b);
+  const pClad = part("clad", "Blechmantel der Isolierung", pIns.desc, 0xc4cbd2, { legend: false });
+  pClad.link = pIns;
+  mesh(pIns, merge([
+    box(2 * (xo - GP), H - yB, IT, 0, (H + yB) / 2, -(zi + IT / 2)), box(2 * (xo - GP), H - yB, IT, 0, (H + yB) / 2, zi + IT / 2),
+    box(IT, H - yB, 2 * zi, -(xi + IT / 2), (H + yB) / 2, 0), box(IT, H - yB, 2 * zi, xi + IT / 2, (H + yB) / 2, 0),
+    box(2 * (xo - GP), IT, 2 * (zo - GP), 0, yB - IT / 2, 0),
+  ]));
+  mesh(pClad, merge([
+    box(2 * xo + 2 * CL, H - yBo, CL, 0, (H + yBo) / 2, -(zo + CL / 2)), box(2 * xo + 2 * CL, H - yBo, CL, 0, (H + yBo) / 2, zo + CL / 2),
+    box(CL, H - yBo, 2 * zo, -(xo + CL / 2), (H + yBo) / 2, 0), box(CL, H - yBo, 2 * zo, xo + CL / 2, (H + yBo) / 2, 0),
+    box(2 * xo + 2 * CL, CL, 2 * zo + 2 * CL, 0, yBo - CL / 2, 0),
+  ]));
+  const yLt = LTOP + FO + PT + 0.6, yLo = yLt + IT + 12 + GP;
+  const pInsL = part("insL", "Isolierhaube Deckel", pIns.desc, 0x30353b, { group: "lid", legend: false });
+  pInsL.link = pIns;
+  const pCladL = part("cladL", "Blechmantel Deckelhaube", pIns.desc, 0xc4cbd2, { group: "lid", legend: false });
+  pCladL.link = pIns;
+  mesh(pInsL, merge([
+    box(2 * (xo - GP), yLo - GP - H, IT, 0, (yLo + H) / 2, -(zi + IT / 2)), box(2 * (xo - GP), yLo - GP - H, IT, 0, (yLo + H) / 2, zi + IT / 2),
+    box(IT, yLo - GP - H, 2 * zi, -(xi + IT / 2), (yLo + H) / 2, 0), box(IT, yLo - GP - H, 2 * zi, xi + IT / 2, (yLo + H) / 2, 0),
+    box(2 * xi, IT, 2 * zi, 0, yLo - GP - IT / 2, 0),
+  ]));
+  mesh(pCladL, merge([
+    box(2 * xo + 2 * CL, yLo - H, CL, 0, (yLo + H) / 2, -(zo + CL / 2)), box(2 * xo + 2 * CL, yLo - H, CL, 0, (yLo + H) / 2, zo + CL / 2),
+    box(CL, yLo - H, 2 * zo, -(xo + CL / 2), (yLo + H) / 2, 0), box(CL, yLo - H, 2 * zo, xo + CL / 2, (yLo + H) / 2, 0),
+    box(2 * xo + 2 * CL, CL, 2 * zo + 2 * CL, 0, yLo + CL / 2, 0),
+  ]));
+  const plateParts = [pPl, pFoil, pCh, pFit, pPlL, pHeat, pChL, pFoilL];
+  const insParts = [pIns, pClad, pInsL, pCladL];
   // Kopfzone (Flüssigkeit)
   const pLiq = part("liq", "Kopfzone ≥ 25 mm", "Flüssigkeitsschicht über der Filmoberkante bis zum Kegel. Falls doch eine kleine Gasblase im Kegel sitzt, bleibt sie weit über den Filmen.", 0x7fb2e5, { alpha: 0.22 });
   mesh(pLiq, box(SX - 2, H - (FY0 + FH) - 1, SZ - 2, 0, (FY0 + FH + H) / 2, 0));
@@ -445,7 +557,7 @@
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.enable(gl.DEPTH_TEST);
     const ev = eye();
-    VP = mmul(perspective(0.55, canvas.width / canvas.height, 20, 8000), lookAt(ev, cam.target, [0, 1, 0]));
+    VP = mmul(perspective(0.55, canvas.width / canvas.height, 150, 6000), lookAt(ev, cam.target, [0, 1, 0]));
     gl.uniformMatrix4fv(loc.uVP, false, new Float32Array(VP));
     gl.uniform3fv(loc.uEye, ev);
     gl.disable(gl.BLEND); gl.depthMask(true);
@@ -486,7 +598,9 @@
     info.className = ""; info.innerHTML = `<b>${p.name}</b>${p.desc}`;
   }
   $("cut").addEventListener("change", (e) => { cutOn = e.target.checked; dirty = true; });
-  $("plates").addEventListener("change", (e) => { pPl.visible = pPlL.visible = e.target.checked; dirty = true; });
+  $("plates").addEventListener("change", (e) => { plateParts.forEach((q) => (q.visible = e.target.checked)); dirty = true; });
+  $("ins").addEventListener("change", (e) => { insParts.forEach((q) => (q.visible = e.target.checked)); dirty = true; });
+  $("chan").addEventListener("change", (e) => { pPl.alpha = pPlL.alpha = e.target.checked ? 0.3 : 1; dirty = true; });
   $("tags").addEventListener("change", (e) => { showTags = e.target.checked; dirty = true; });
   // Deckel: erst anheben, dann am Schwenkarm zur Seite parken, sobald die Kassette bewegt wird
   let lidSwing = 0;
@@ -504,16 +618,18 @@
 
   // Beschriftungen
   const tagDefs = [
-    ["N1 · IB-1", () => [groups.lid[0], H + CONE + TL + 82 + lidLift, 0]],
-    ["PSV-001 / BD-001", () => [groups.lid[0], H + CONE + TL + 140 + lidLift, 0]],
+    ["N1 · IB-1", () => [groups.lid[0], H + CONE + TL + 95 + lidLift, 0]],
+    ["PSV-001 / BD-001", () => [groups.lid[0], H + CONE + TL + 153 + lidLift, 0]],
     ["Lanze N2 (Sinterrohr)", () => [groups.lid[0] - 40, H + 1 + lidLift, 0]],
-    ["N2", () => [groups.lid[0] - 90, H + CONE + TL + 118 + lidLift, 0]],
-    ["N2-Sp", () => [groups.lid[0] + 90, H + CONE + TL + 118 + lidLift, 0]],
+    ["N2", () => [groups.lid[0] - 90, H + CONE + TL + 136 + lidLift, 0]],
+    ["N2-Sp", () => [groups.lid[0] + 90, H + CONE + TL + 136 + lidLift, 0]],
     ["6 Filme", () => [-40, FY0 + FH - 20 + casLift, -45]],
     ["Sinterplatte", () => [-60, 46, -20]],
-    ["Lochplatte", () => [60, 31, -20]],
-    ["B1 + B1-Sp", () => [-86, -102, zL]],
-    ["B2", () => [0, -122, -8]],
+    ["Lochplatte", () => [75, 31, 20]],
+    ["Lanze B1 (Sinterrohr)", () => [-60, -16, 0]],
+    ["B1", () => [-90, -TB - 80, 0]],
+    ["B1-Sp", () => [90, -TB - 80, 0]],
+    ["B2", () => [0, -TB - 80, 0]],
   ];
   const tagEls = tagDefs.map(([t]) => { const d = document.createElement("div"); d.className = "tag"; d.textContent = t; $("view").appendChild(d); return d; });
   function placeTags() {
@@ -546,7 +662,7 @@
   }
   resize();
   requestAnimationFrame(frame);
-  window.__cpd3d = { setLid, setCas, setSwing, select: (id) => { select(byId[id]); dirty = true; }, parts };
+  window.__cpd3d = { cam, redraw: () => (dirty = true), setLid, setCas, setSwing, select: (id) => { select(byId[id]); dirty = true; }, parts };
 })();
 </script>
 </body>
