@@ -68,7 +68,7 @@
     <ul id="legend"></ul>
     <div id="info" class="empty">Bauteil in der Liste oder im Modell antippen, um seine Funktion zu sehen.</div>
 
-    <p class="note">Abmessungen aus der Planung: Schacht 196 × 126 mm, Wand 45 mm rundum, Deckel und Bodenflansch je 50 mm, Filmrahmen 188 × 250 × 3 mm mit 18 mm Teilung, Kopfzone ≥ 25 mm. Die Kegelneigung der Deckelunterseite ist zur Sichtbarkeit leicht überhöht. Kein Konstruktionsmodell.</p>
+    <p class="note">Abmessungen aus der Planung: Schacht 196 × 126 mm, Wand 45 mm rundum, Deckel 60 mm, Bodenflansch 50 mm, Filmrahmen 188 × 250 × 3 mm mit 18 mm Teilung, Kopfzone ≥ 25 mm. Die Kegelneigung der Deckelunterseite ist zur Sichtbarkeit leicht überhöht. Deckel 60 mm mit Lanzennut (v9). Kein Konstruktionsmodell.</p>
   </aside>
   <main id="view">
     <canvas id="gl"></canvas>
@@ -214,7 +214,7 @@
   // =====================================================================
   //  Modell
   // =====================================================================
-  const SX = 196, SZ = 126, W = 45, H = 360, TL = 50, TB = 50;
+  const SX = 196, SZ = 126, W = 45, H = 360, TL = 60, TB = 50;
   const OX = SX + 2 * W, OZ = SZ + 2 * W;
   const FY0 = 58, FH = 250, FW = 188;
   const CONE = 12;            // Anstieg Kegel (überhöht)
@@ -276,51 +276,79 @@
   rl.push(box(FW - 10, 4, 6, 0, FY0 + FH + 11, -55), box(FW - 10, 4, 6, 0, FY0 + FH + 11, 55));
   mesh(pRail, merge(rl));
   const pHook = part("hook", "Bügel der Hubvorrichtung (D-07)", "Die Kassette hängt beim Beladen am Haken der Hubvorrichtung und wird mit ≤ 1–2 mm/s ruckfrei abgesenkt – über die Andockschleuse unter Flüssigkeit, damit die Filme nie die Flüssigkeit verlassen.", 0x5f6b78, { group: "cas" });
-  mesh(pHook, merge([box(FW - 10, 4, 8, 0, FY0 + FH + 15, 0), cyl(4, 40, "y", [0, FY0 + FH + 35, 0]), box(30, 4, 4, 0, FY0 + FH + 55, 0)]));
+  mesh(pHook, merge([box(FW - 10, 4, 8, 0, FY0 + FH + 15, 0), cyl(4, 16, "y", [0, FY0 + FH + 25, 0]), box(30, 4, 4, 0, FY0 + FH + 33, 0)]));
 
-  // Deckel mit Kegelunterseite
-  const pLid = part("lid", "Deckel mit Kegelunterseite", "1.4404, 50 mm, verschraubt (Stiftschrauben, FFKM-Dichtung, Schlüsseltransfer). Die Unterseite steigt 3–5° zum Scheitel N1 an, damit Gasblasen und Kondensat zur Mitte laufen und nicht auf die Filme tropfen. Hängt beim Beladen am Schwenkarm.", 0xb3bcc6, { group: "lid" });
+  // Deckel mit Kegelunterseite und Längsnut für die Lanze N2
+  const pLid = part("lid", "Deckel mit Kegelunterseite und Lanzennut", "1.4404, 60 mm (wegen der Nut 10 mm dicker als bisher geplant, Festigkeit nachweisen), verschraubt (Stiftschrauben, FFKM-Dichtung, Schlüsseltransfer). Die Unterseite steigt 3–5° zum Scheitel N1 an, damit Gasblasen und Kondensat zur Mitte laufen und nicht auf die Filme tropfen. In der Mittelachse eine Längsnut 20 mm breit für die Lanze N2; ihre Decke steigt ebenfalls zur Mitte an und mündet direkt in die Bohrung N1 – Gas aus der Nut entweicht so immer über N1. Hängt beim Beladen am Schwenkarm.", 0xb3bcc6, { group: "lid" });
   const a = SX / 2, b = SZ / 2;
-  const cone = new Geo();
-  const apex = [0, H + CONE, 0];
-  cone.tri([-a, H, -b], [a, H, -b], apex); cone.tri([a, H, -b], [a, H, b], apex);
-  cone.tri([a, H, b], [-a, H, b], apex); cone.tri([-a, H, b], [-a, H, -b], apex);
+  const G = 10;                                   // halbe Nutbreite
+  const coneY = (x, z) => H + CONE * (1 - Math.max(Math.abs(x) / a, Math.abs(z) / b));
+  const ceilY = (x) => H + 25 + 8 * (1 - Math.abs(x) / a);   // Nutdecke, steigt zur Mitte (N1) an
+  const lid = new Geo();
+  const NX = 28, xs = [], zsA = [], zsB = [];
+  for (let i = 0; i <= NX; i++) xs.push(-a + (2 * a * i) / NX);
+  for (let k = 0; k <= 5; k++) { zsA.push(-b + ((b - G) * k) / 5); zsB.push(G + ((b - G) * k) / 5); }
+  const P = (x, z) => [x, coneY(x, z), z];
+  for (const zs of [zsA, zsB]) for (let k = 0; k < zs.length - 1; k++) for (let i = 0; i < NX; i++)
+    lid.quad(P(xs[i], zs[k]), P(xs[i + 1], zs[k]), P(xs[i + 1], zs[k + 1]), P(xs[i], zs[k + 1]));
+  for (let i = 0; i < NX; i++) {
+    const x0 = xs[i], x1 = xs[i + 1];
+    lid.quad([x0, ceilY(x0), -G], [x1, ceilY(x1), -G], [x1, ceilY(x1), G], [x0, ceilY(x0), G]);         // Nutdecke
+    for (const zz of [-G, G]) lid.quad([x0, coneY(x0, zz), zz], [x1, coneY(x1, zz), zz], [x1, ceilY(x1), zz], [x0, ceilY(x0), zz]); // Nutwände
+  }
+  for (const xx of [-a, a]) lid.quad([xx, H, -G], [xx, H, G], [xx, ceilY(xx), G], [xx, ceilY(xx), -G]);   // Nutenden
+  const LT = H + CONE, LB = H + 40;               // Deckelunterkante am Rand / Oberkante der Nutzone
   mesh(pLid, merge([
-    box(OX, TL, OZ, 0, H + CONE + TL / 2, 0), cone,
+    lid,
+    box(OX, H + CONE + TL - LB, OZ, 0, (LB + H + CONE + TL) / 2, 0),                     // massiver Teil über der Nut
+    box(OX, LB - LT, OZ / 2 - G, 0, (LB + LT) / 2, -(G + (OZ / 2 - G) / 2)),            // Nutzone vorne/hinten
+    box(OX, LB - LT, OZ / 2 - G, 0, (LB + LT) / 2, G + (OZ / 2 - G) / 2),
+    box(W, LB - LT, 2 * G, -(SX / 2 + W / 2), (LB + LT) / 2, 0), box(W, LB - LT, 2 * G, SX / 2 + W / 2, (LB + LT) / 2, 0),
     box(OX, CONE, W, 0, H + CONE / 2, -(SZ / 2 + W / 2)), box(OX, CONE, W, 0, H + CONE / 2, SZ / 2 + W / 2),
     box(W, CONE, SZ, -(SX / 2 + W / 2), H + CONE / 2, 0), box(W, CONE, SZ, SX / 2 + W / 2, H + CONE / 2, 0),
   ]));
-  // Lanze N2 in der Nut der Kegelunterseite
-  const coneY = (x, z) => H + CONE * (1 - Math.max(Math.abs(x) / a, Math.abs(z) / b));
-  const lancePts = [];
-  for (let i = 0; i <= 30; i++) { const x = -88 + (176 * i) / 30; lancePts.push([x, coneY(x, zL) - 1, zL]); }
-  const pN2 = part("n2", "Lanze N2 im Deckel (v9)", "Sinterlanze bündig in einer Nut der Kegelunterseite; sie folgt deren Neigung, damit keine waagerechte Oberkante Gas fängt. Zulauf von oben (Abwärtsschritte, PVA-Phase, Vorspannen). Der Schacht ist dadurch von oben frei. Zulauf N2 links, Spülausgang N2-Sp rechts, beide als Rohrwendeln am Deckel.", 0x4f86c6, { group: "lid" });
-  mesh(pN2, merge([tube(lancePts, 5, 14), cyl(4, 96, "y", [-88, H + 58, zL]), cyl(4, 96, "y", [88, H + 58, zL])]));
+  // Lanze N2: gerades Sinterrohr mit zwei Rohrbögen nach oben, mit Überwurfmuttern von unten in den Deckel geschraubt
+  const LY = H + 9, LX = 80, LR = 6, BR = 10;     // Lage, halbe Sinterlänge, Rohrradius, Biegeradius
+  const pN2 = part("n2", "Lanze N2 im Deckel (v9)", "Gerades Sinterrohr Ø 12 mm (1.4404, 10–20 µm) in der Längsnut des Deckels. An beiden Enden geht es in Vollrohr-Bögen über, die senkrecht in zwei Bohrungen des Deckels führen: links der Zulauf N2, rechts der Spülausgang N2-Sp. Befestigt wird die Lanze von unten bei abgenommenem Deckel mit je einer Überwurfmutter und FFKM-O-Ring – so lässt sie sich festziehen, ohne sie zu verdrehen. Die Dichtungen liegen innerhalb des Druckraums: Ein Leck ließe nur Medium an der Lanze vorbei in den Kopfraum, nicht nach außen. Zulauf von oben für Abwärtsschritte, PVA-Phase und Vorspannen.", 0x4f86c6, { group: "lid" });
+  const pN2s = part("n2s", "Sinterbereich der Lanze N2", pN2.desc, 0x8fb3dc, { group: "lid", legend: false });
+  pN2s.link = pN2;
+  mesh(pN2s, cyl(LR, 2 * LX, "x", [0, LY, 0]));
+  const bend = (sx) => { const pts = []; for (let i = 0; i <= 12; i++) { const t = (i / 12) * Math.PI / 2; pts.push([sx * (LX + BR * Math.sin(t)), LY + BR * (1 - Math.cos(t)), 0]); } return tube(pts, LR - 1, 14); };
+  const legTop = H + CONE + TL + 40, legBot = LY + BR;
+  const nutY = ceilY(LX + BR) - 4;
+  mesh(pN2, merge([
+    bend(-1), bend(1),
+    cyl(LR - 1, legTop - legBot, "y", [-(LX + BR), (legTop + legBot) / 2, 0]), cyl(LR - 1, legTop - legBot, "y", [LX + BR, (legTop + legBot) / 2, 0]),
+  ]));
+  const pNut = part("nuts", "Überwurfmuttern der Lanze", "Je eine Überwurfmutter mit FFKM-O-Ring an Zulauf und Spülausgang. Sitzen am Ende der Nut unter dem Deckel; die Lanze wird damit von unten eingesetzt und gewechselt.", 0x59636e, { group: "lid", legend: false });
+  pNut.link = pN2;
+  mesh(pNut, merge([cyl(10, 8, "y", [-(LX + BR), nutY, 0], 6), cyl(10, 8, "y", [LX + BR, nutY, 0], 6)]));
   // Rohrwendeln
   function pig(x, z) {
     const pts = [];
-    for (let i = 0; i <= 120; i++) { const t = i / 120, ang = t * 2.2 * 2 * Math.PI; pts.push([x + 18 * Math.sin(ang), H + 106 + t * 70, z + 18 * (1 - Math.cos(ang))]); }
+    for (let i = 0; i <= 120; i++) { const t = i / 120, ang = t * 2.2 * 2 * Math.PI; pts.push([x + 18 * Math.sin(ang), legTop + t * 70, z + 18 * (1 - Math.cos(ang))]); }
     return tube(pts, 2.5, 8);
   }
   const pPig = part("pigtail", "Rohrwendeln am Deckel", "Federnde Rohrwendeln (pigtails) für N1, N2 und N2-Sp. Sie machen Anheben und Schwenken des Deckels mit – bei ≈ 2.200 Öffnungen in 10 Jahren großzügig gewickelt, damit sie nicht ermüden.", 0x8e99a5, { group: "lid", clip: false });
-  mesh(pPig, merge([pig(-88, zL), pig(88, zL)]));
-  // N1 + IB-1
-  const pN1 = part("n1", "N1 Scheitel + Instrumentenblock IB-1", "Höchster Punkt: Entlüftung, Auslass oben, CO₂-Abgas in S7/S8. Darauf IB-1 mit PT-001, PT-003, PSH-001 (105 bar), PSH-002a (5 bar) und den Anschlüssen von PSV-001 (115 bar) und BD-001 (125 bar) – vor jeder Absperrung.", 0x4d5b6a, { group: "lid", clip: false });
-  mesh(pN1, merge([cyl(6, 70, "y", [0, H + 85, 0]), box(90, 34, 40, 0, H + 136, 0)]));
+  mesh(pPig, merge([pig(-(LX + BR), 0), pig(LX + BR, 0)]));
+  // N1 + IB-1: Bohrung beginnt an der höchsten Stelle der Nutdecke
+  const LTOP = H + CONE + TL;
+  const pN1 = part("n1", "N1 Scheitel + Instrumentenblock IB-1", "Höchster Punkt: Die Bohrung N1 beginnt an der höchsten Stelle der Nutdecke. Entlüftung, Auslass oben, CO₂-Abgas in S7/S8. Darauf IB-1 mit PT-001, PT-003, PSH-001 (105 bar), PSH-002a (5 bar) und den Anschlüssen von PSV-001 (115 bar) und BD-001 (125 bar) – vor jeder Absperrung.", 0x4d5b6a, { group: "lid", clip: false });
+  mesh(pN1, merge([cyl(6, LTOP + 45 - ceilY(0), "y", [0, (LTOP + 45 + ceilY(0)) / 2, 0]), box(90, 34, 40, 0, LTOP + 62, 0)]));
   const pSafe = part("psv", "PSV-001 und BD-001", "Sicherheitsventil 115 bar und Berstscheibe 125 bar parallel auf IB-1; Abblaseleitung ins Freie.", 0xe0752d, { group: "lid", clip: false });
-  mesh(pSafe, merge([cyl(9, 40, "y", [-26, H + 173, 0]), cyl(9, 28, "y", [26, H + 167, 0])]));
+  mesh(pSafe, merge([cyl(9, 40, "y", [-26, LTOP + 99, 0]), cyl(9, 28, "y", [26, LTOP + 93, 0])]));
   // Mediumfühler
   const pTM = part("tm", "Mediumfühler TM-2 (N4) und TM-1 (B3)", "Pt100 oben (durch den Deckel) und unten (durch den Bodenflansch). Ihr Unterschied steuert die Schichtungsregel. Keine Bohrungen in den Seitenwänden, damit die Temperierplatten durchgehend anliegen.", 0x8a5cc2);
   mesh(pTM, cyl(3, 80, "y", [-55, 5, -56]));
   const pTM2 = part("tm2", "Mediumfühler TM-2 (N4)", pTM.desc, 0x8a5cc2, { group: "lid", legend: false });
-  mesh(pTM2, cyl(3, 84, "y", [55, H + 40, -56]));
+  mesh(pTM2, cyl(3, 100, "y", [55, H + 48, -56]));
   pTM2.link = pTM;
   // Stiftschrauben
   const studPos = [];
   for (const x of [-105, -35, 35, 105]) for (const z of [-1, 1]) studPos.push([x, z * (SZ / 2 + W / 2)]);
   for (const x of [-1, 1]) for (const z of [-30, 30]) studPos.push([x * (SX / 2 + W / 2), z]);
   const pStud = part("studs", "Stiftschrauben M16 (D-02)", "Je ≈ 12 Stiftschrauben für Deckel und Bodenflansch (EN 10269). Bei 120 bar wirken ≈ 400 kN auf den Deckel.", 0x59636e, { group: "lid" });
-  mesh(pStud, merge(studPos.map(([x, z]) => cyl(8, 104, "y", [x, H + 60, z], 12))));
+  mesh(pStud, merge(studPos.map(([x, z]) => cyl(8, TL + CONE + 54, "y", [x, H + (TL + CONE + 54) / 2 - 2, z], 12))));
   const pStudB = part("studsB", "Stiftschrauben Bodenflansch", pStud.desc, 0x59636e, { legend: false });
   mesh(pStudB, merge(studPos.map(([x, z]) => cyl(8, 84, "y", [x, -28, z], 12))));
   pStudB.link = pStud;
@@ -476,10 +504,11 @@
 
   // Beschriftungen
   const tagDefs = [
-    ["N1 · IB-1", () => [groups.lid[0], H + 156 + lidLift, 0]],
-    ["PSV-001 / BD-001", () => [groups.lid[0] + 70, H + 205 + lidLift, 0]],
-    ["Lanze N2 im Deckel", () => [groups.lid[0] - 45, H + 2 + lidLift, zL]],
-    ["N2-Sp", () => [groups.lid[0] + 88, H + 186 + lidLift, zL]],
+    ["N1 · IB-1", () => [groups.lid[0], H + CONE + TL + 82 + lidLift, 0]],
+    ["PSV-001 / BD-001", () => [groups.lid[0], H + CONE + TL + 140 + lidLift, 0]],
+    ["Lanze N2 (Sinterrohr)", () => [groups.lid[0] - 40, H + 1 + lidLift, 0]],
+    ["N2", () => [groups.lid[0] - 90, H + CONE + TL + 118 + lidLift, 0]],
+    ["N2-Sp", () => [groups.lid[0] + 90, H + CONE + TL + 118 + lidLift, 0]],
     ["6 Filme", () => [-40, FY0 + FH - 20 + casLift, -45]],
     ["Sinterplatte", () => [-60, 46, -20]],
     ["Lochplatte", () => [60, 31, -20]],

@@ -120,8 +120,9 @@ R&I v7 mit den Änderungen aus v8 und v9.
 
 **v9 – Lanze N2 im Deckel:**
 
-- Die obere Sinterlanze N2 sitzt nicht mehr quer im Kopfraum, sondern bündig in
-  einer Nut der kegelförmigen Deckelunterseite. Der Schacht ist von oben frei zum
+- Die obere Sinterlanze N2 sitzt nicht mehr quer im Kopfraum, sondern als gerades
+  Sinterrohr mit zwei Rohrbögen in einer Längsnut der Deckelunterseite (Deckel 60 mm),
+  von unten mit Überwurfmuttern eingeschraubt; die Nutdecke mündet in N1. Der Schacht ist von oben frei zum
   Einführen der Kassette. Zuleitung und Spülausgang N2-Sp laufen als Rohrwendeln
   zum Deckel (wie N1/IB-1). In S0c ist XV-L2 offen, damit Luft aus der Lanze entweicht.
 
