@@ -110,8 +110,8 @@
   add({ id: "MK_HV", type: "marker", x: 585, y: 120, short: "→ Abluft", name: "Verbinder: Entlüftung HV-001 zur Abluft" });
   add({ id: "XVTAUS", type: "valve", x: 850, y: 200, tag: "XV-T-aus", short: "Auslass oben", name: "Kugelhahn Auslass oben (stromlos zu, pneumatisch, Stellungsmeldung)", lp: "t" });
   add({ id: "QS402", type: "instr", x: 905, y: 200, tag: "QS-402", short: "Blasensensor", name: "Blasensensor Ultraschall in der Entlüftung", lp: "b" });
-  add({ id: "XVL2", type: "valve", x: 850, y: 290, tag: "XV-L2", short: "Lanzensp. oben", name: "Kugelhahn Lanzenspülung oben", lp: "b" });
-  add({ id: "XVL1", type: "valve", x: 850, y: 630, tag: "XV-L1", short: "Lanzensp. unten", name: "Kugelhahn Lanzenspülung unten", lp: "t" });
+  add({ id: "XVL2", type: "valve", x: 875, y: 290, tag: "XV-L2", short: "Lanzensp. oben", name: "Kugelhahn Lanzenspülung oben", lp: "b" });
+  add({ id: "XVL1", type: "valve", x: 875, y: 630, tag: "XV-L1", short: "Lanzensp. unten", name: "Kugelhahn Lanzenspülung unten", lp: "t" });
   add({ id: "XVBAUS", type: "valve", x: 850, y: 720, tag: "XV-B-aus", short: "Auslass unten", name: "Kugelhahn Auslass unten (stromlos zu, pneumatisch, Stellungsmeldung)", lp: "b" });
   add({ id: "MK_BPt", type: "marker", x: 960, y: 760, short: "← Bypass", name: "Verbinder: Vorspül-Bypass aus dem Zulauf" });
   add({ id: "AVB", type: "block", x: 960, y: 460, w: 56, h: 90, tag: "AVB-401", short: "Sammler", name: "Sammlerblock Auslass (≈ 4 mL, temperiert)", lp: "b" });
@@ -204,8 +204,8 @@
   pipe("IB1", "HV001"); pipe("HV001", "MK_HV", [[640, 120]]);
   pipe("MK_HV", "MK_HVt", [], { hidden: true }); pipe("MK_HVt", "ABL", [[1550, 440]]);
   pipe("IB1", "XVTAUS"); pipe("XVTAUS", "QS402"); pipe("QS402", "AVB", [[960, 200]]);
-  pipe("PN2S", "XVL2", [[790, 290]]); pipe("XVL2", "AVB", [[930, 290], [930, 440]]);
-  pipe("PB1S", "XVL1", [[790, 630]]); pipe("XVL1", "AVB", [[930, 630], [930, 480]]);
+  pipe("PN2S", "XVL2", [[790, 253], [848, 253], [848, 290]]); pipe("XVL2", "AVB", [[930, 290], [930, 440]]);
+  pipe("PB1S", "XVL1", [[790, 672], [848, 672], [848, 630]]); pipe("XVL1", "AVB", [[930, 630], [930, 480]]);
   pipe("PB2", "XVBAUS", [[720, 720]]); pipe("XVBAUS", "AVB", [[960, 720]]);
   pipe("MK_BPt", "AVB", [[985, 760], [985, 505]]);
   pipe("AVB", "TRV401", [], { stub: true });
