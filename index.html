@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>CPD-Prototyp · Prozesssimulation</title>
+  <title>CPD-Prototyp v9 · Prozesssimulation</title>
   <link rel="stylesheet" href="src/style.css">
 </head>
 <body>
   <header>
     <div class="brand">
-      <b>CPD-Prototyp · Prozesssimulation</b>
-      <span>Dummysteuerung nach R&amp;I v7 + v8 (Spritzenpumpe, Fluten in S0) · keine Anlagensteuerung</span>
+      <b>CPD-Prototyp v9 · Prozesssimulation</b>
+      <span>Dummysteuerung nach R&amp;I v7 + v8 (Spritzenpumpe, Fluten in S0) + v9 (N₂ hinter M-201) · keine Anlagensteuerung</span>
     </div>
     <div class="controls">
       <button id="restart" title="Zum Anfang">⏮</button>
@@ -47,7 +47,7 @@
         <option value="standard">Standardrezept (6 Plätze)</option>
         <option value="clean">Reinigung mit Stickstoff (monatlich)</option>
       </select>
-      <label class="chk" id="bpwrap"><input type="checkbox" id="bypass" checked> Vorspülen über Bypass vor jedem neuen Medium</label>
+      <label class="chk" id="bpwrap"><input type="checkbox" id="bypass" checked> Zusätzlich vor DMSO und Ethanol über Bypass vorspülen</label>
       <div id="steps"></div>
     </aside>
 

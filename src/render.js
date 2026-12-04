@@ -123,7 +123,7 @@
       const off = { b: [0, 24], t: [0, -20], l: [-16, 4], r: [16, 4] }[lp];
       const anchor = lp === "l" ? "end" : lp === "r" ? "start" : "middle";
       const big = n.type === "sep" || n.type === "block" ? (n.h || 20) / 2 : n.type === "instr" && n.big ? 10 : 0;
-      const dy = lp === "b" ? big : lp === "t" ? -big - (n.type === "valve" ? 4 : 0) : 0;
+      const dy = lp === "b" ? big + (n.sf ? 4 : 0) : lp === "t" ? -big - (n.type === "valve" ? 4 : 0) - (n.sf ? 9 : 0) - (n.type === "psv" ? 8 : 0) : 0;
       const dx = lp === "l" ? -(n.w || 0) / 2 : lp === "r" ? (n.w || 0) / 2 : 0;
       txt(g, off[0] + dx, off[1] + dy, n.tag, "lbl strong", anchor);
       if (n.short) txt(g, off[0] + dx, off[1] + dy + 11, n.short, "lbl small", anchor);
@@ -170,7 +170,7 @@
     // Zonen
     const zones = el("g", { class: "zones" }, svg);
     el("rect", { x: 10, y: 8, width: 470, height: 610, class: "zone nd" }, zones);
-    txt(zones, 20, 600, "Niederdruck · Lösemittel", "zone-lbl", "start");
+    txt(zones, 112, 600, "Niederdruck · Lösemittel", "zone-lbl", "start");
     el("rect", { x: 1150, y: 20, width: 290, height: 250, class: "zone nd" }, zones);
     txt(zones, 1432, 262, "Niederdruck · Flüssigpfad", "zone-lbl", "end");
     el("rect", { x: 1370, y: 420, width: 220, height: 360, class: "zone nd" }, zones);

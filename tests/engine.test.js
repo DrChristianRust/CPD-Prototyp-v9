@@ -213,12 +213,13 @@ test("Stickstoff ist im Standardrezept gesperrt (R18)", () => {
   assert.ok(engine.openBlocked("XVN2", st));
 });
 
-test("Bypass-Option fügt drei Vorspülschritte ein und lässt sich abschalten", () => {
+test("Bypass-Option fügt drei Vorspülschritte ein, BP-A bleibt Pflicht", () => {
   const ids = recipe.map((s) => s.id);
   assert.ok(ids.indexOf("BP-A") === ids.indexOf("S0b") - 1);
   assert.ok(ids.indexOf("BP-B2") === ids.indexOf("S3") - 1);
   const off = CPD.buildRecipe({}, { bypass: false });
-  assert.ok(!off.some((s) => s.bypass));
+  // [v9] BP-A bleibt als Pflichtschritt (R19), die übrigen Vorspülschritte entfallen
+  assert.deepEqual(off.filter((s) => s.bypass).map((s) => s.id), ["BP-A"]);
 });
 
 test("Bypass BP-B2: Ethanol erreicht die NIR-Zelle, nicht die Kammer", () => {
@@ -249,4 +250,34 @@ test("Messwerte aller Sensoren sind in jedem Schritt berechenbar", () => {
       }
     }
   });
+});
+
+test("[v9] Stickstoff speist hinter M-201 ein und läuft über die Filterumgehung", () => {
+  const p = plant.pipes;
+  assert.ok(p.some((x) => x.from === "CVN2" && x.to === "J_N2"));
+  assert.ok(p.some((x) => x.from === "M201" && x.to === "J_N2"));
+  assert.ok(!p.some((x) => x.from === "CVN2" && x.to === "J_N"));
+  assert.ok(!engine.SF_ND.includes("XVN2"));
+});
+
+test("[v9] R5b bläst den Bypass bis F23 aus, die Kammer bleibt zu", () => {
+  const clean = CPD.buildRecipe({}, { kind: "clean" });
+  const cmemo = engine.buildMemo(clean);
+  const i = clean.findIndex((s) => s.id === "R5b");
+  const st = engine.evaluate(clean, i, 0.5, cmemo);
+  assert.deepEqual(st.inflowPorts, []);
+  assert.ok(st.interlocks.every((x) => x.ok), JSON.stringify(st.interlocks.filter((x) => !x.ok)));
+});
+
+test("[v9] R19: Kammerzulauf vor BP-A gesperrt, danach frei", () => {
+  for (const bypass of [true, false]) {
+    const r = CPD.buildRecipe({}, { bypass });
+    const ids = r.map((s) => s.id);
+    const ia = ids.indexOf("BP-A");
+    assert.ok(ia >= 0);
+    r.forEach((s, k) => assert.equal(s.flags.feedPrimed, k > ia, s.id));
+    const m = engine.buildMemo(r);
+    const st0 = engine.evaluate(r, ids.indexOf("S0a"), 0.5, m);
+    assert.ok(engine.openBlocked("XV203b", Object.assign({}, st0, { valves: Object.assign({}, st0.valves, { XV203a: true }) })));
+  }
 });

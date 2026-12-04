@@ -364,12 +364,18 @@
       flags: { films: "trocken (überkritisch getrocknet)" },
       endpoint: "Freigabe Schlüsseltransfer",
     });
-    if (opt.bypass) insertBypass(S, P);
+    insertBypass(S, P, opt.bypass);
+    // [v9] R19: Bis zum Vorspülen BP-A gilt der Zulauf als gasgefüllt (Trockenblasen im Reinigungsrezept)
+    let primed = false;
+    for (const st of S) {
+      st.flags = Object.assign({}, st.flags || {}, { feedPrimed: primed });
+      if (st.id === "BP-A") primed = true;
+    }
     return S;
   }
 
   /** Vorspülen über den Bypass XV-BPa/b durch die NIR-Zelle (Identitätsprüfung), vor jedem neuen Medium. */
-  function insertBypass(S, P) {
+  function insertBypass(S, P, all) {
     const BP = ["XVBPa", "XVBPb", "XV403a", "XV403b"];
     const mk = (id, before, title, mv, pump, sink, p, T, flags, extra) => {
       const i = S.findIndex((s) => s.id === before);
@@ -386,7 +392,11 @@
     };
     mk("BP-A", "S0b", "Vorspülen Kanal A (Startgemisch) über Bypass", "MVA_ST", "P201", "XV411", 0, 25,
       { films: "trocken", pva: true },
-      { open: ["MVA_ST", ...BP, "XV408", "XV411"], regs: { PCV402: "offen" }, endpoint: "NIR: Startgemisch erkannt (Ablauf drucklos über XV-408)" });
+      { open: ["MVA_ST", ...BP, "XV408", "XV411"], regs: { PCV402: "offen" }, mandatory: true,
+        title: "Zulauf füllen und Kanal A (Startgemisch) über Bypass vorspülen",
+        desc: `[v9] Pflichtschritt (Regel R19): Seit v9 bläst die Reinigung den Zulauf ab M-201 mit Stickstoff trocken. Das Startgemisch füllt deshalb zuerst Wärmeübertrager, Coriolis-Messer, Filter und Bypass und verdrängt das Gas über XV-BPa/b, den Sammler und die NIR-Zelle drucklos nach F1. Erst wenn FIC-201 eine stabile Dichte ohne Gasblasen meldet und die NIR-Zelle das Startgemisch erkennt, gibt R19 den Kammerzulauf XV-203a/b frei – sonst würden Gasblasen an die Filme gelangen.`,
+        endpoint: "FIC-201: Dichte stabil (keine Blasen) · NIR: Startgemisch erkannt" });
+    if (!all) return;
     mk("BP-B1", "S1a", "Vorspülen Kanal B (DMSO) über Bypass", "MVB_DM", "P202", "XV411", P.stiff_p, 25, { pva: true });
     mk("BP-B2", "S3", "Vorspülen Kanal B (Ethanol) über Bypass", "MVB_ET", "P202", "XV412", 2, 25, {});
   }
@@ -397,10 +407,10 @@
     const step = (o) => S.push(Object.assign({ group: "Reinigung" }, o, { flags: Object.assign({ films: "keine (Reinigung ohne Substrate)", cleaning: true }, o.flags || {}) }));
     const q = P.cl_q;
     const OUT_UP = ["XVTAUS", "XV403a", "XV403b", "XV408"];
-    const N2_TOP = ["XVN2", "XVTIN", "XVBAUS", "XV403a", "XV403b", "XV408"];
+    const N2_TOP = ["XVN2", "XVF201", ...FEED, "XVTIN", "XVBAUS", "XV403a", "XV403b", "XV408"];
     step({
       id: "R0", group: "Reinigung · Vorbereitung", title: "Kammer leer schließen, DI-Wasser ankuppeln", dur: 10,
-      desc: "Kassette ohne Filme (bzw. mit Zeugenplatten) einsetzen, Deckel schließen. DI-Wasser-Kupplung mit Systemtrenner anschließen. Schlüsselschalter „Reinigung“ setzen: Damit sind XV-408 (drucklos ablassen) und die Stickstoff-Ventile XV-N2/XV-N2b freigegeben (Regel R18).",
+      desc: "Kassette ohne Filme (bzw. mit Zeugenplatten) einsetzen, Deckel schließen. DI-Wasser-Kupplung mit Systemtrenner anschließen. Schlüsselschalter „Reinigung“ setzen: Damit sind XV-408 (drucklos ablassen), die Stickstoff-Ventile XV-N2/XV-N2b und die Filterumgehung XV-F201 freigegeben (Regel R18).",
       open: [], regs: {}, pumps: {},
       chamber: { p: 0, T: 25 }, temper: { set: 25, mode: "halten", A: "oben", B: "oben" },
       endpoint: "Schlüsselschalter Reinigung, Kupplung dicht",
@@ -427,7 +437,7 @@
     });
     step({
       id: "R3", group: "Reinigung · Stickstoff", title: "Mit Stickstoff von oben entleeren", dur: P.cl_n2,
-      desc: "DI-Wasser-Kupplung abkuppeln. Stickstoff über Druckminderer (≤ 0,5 bar), XV-N2 und CV-N2 zum Kammerzulauf oben (XV-T-ein, Lanze N2). Der Stickstoff drückt das Wasser nach unten über B2, den Sammler, PCV-402 (offen) und XV-408 drucklos in F1. Kammerdruck bleibt ≤ 0,1 bar (SF-ND).",
+      desc: "DI-Wasser-Kupplung abkuppeln. [v9] Stickstoff über Druckminderer (≤ 0,5 bar), XV-N2 und CV-N2 direkt hinter M-201 in den Zulauf: Er schiebt das Wasser aus HX-201 und FIC-201 und läuft über die Filterumgehung XV-F201 (die nasse 0,2-µm-Membran lässt bei 0,5 bar kein Gas durch), XV-203a/b und XV-T-ein zur Lanze N2. Der Stickstoff drückt das Wasser nach unten über B2, den Sammler, PCV-402 (offen) und XV-408 drucklos in F1. Kammerdruck bleibt ≤ 0,1 bar.",
       open: N2_TOP.concat(["XV411"]), regs: { PCV402: "offen" }, pumps: {},
       chamber: { to: "n2", dir: "down", p: 0.05, T: [P.cl_T, 30], front: 0.6, bt: [0.55, 0.8] },
       temper: { set: 30, mode: "kühlen", A: "oben", B: "oben" },
@@ -446,12 +456,21 @@
     });
     step({
       id: "R5", group: "Reinigung · Stickstoff", title: "Mit Stickstoff trocken blasen", dur: P.cl_n2,
-      desc: "Stickstoff von oben drückt das Ethanol über B2 nach F23 und trocknet Kammer, Lanzen und Auslass. Thermostat leicht warm (30 °C) für schnelleres Abtrocknen.",
+      desc: "[v9] Stickstoff ab M-201 bläst den Zulauf (HX-201, FIC-201, Filterumgehung, XV-203a/b) aus und drückt von oben das Ethanol über B2 nach F23. Er trocknet Kammer, Lanzen und Auslass. Thermostat leicht warm (30 °C) für schnelleres Abtrocknen.",
       open: N2_TOP.concat(["XV412"]), regs: { PCV402: "offen" }, pumps: {},
       chamber: { to: "n2", dir: "down", p: 0.05, T: 30, front: 0.5, bt: [0.4, 0.7] },
       temper: { set: 30, mode: "halten", A: "oben", B: "oben" },
       endpoint: "Taupunkt bzw. NIR: kein Ethanol mehr am Ablauf",
       expect: { inlet: "PN2", sink: "F23" },
+    });
+    step({
+      id: "R5b", group: "Reinigung · Stickstoff", title: "Vorspül-Bypass ausblasen", dur: 10,
+      desc: "[v9] Kammerzulauf XV-203a/b zu, Bypass XV-BPa/b auf: Stickstoff ab M-201 bläst den Vorspül-Bypass, den Sammler AVB-401 und die NIR-Zelle über XV-403a/b und XV-408 nach F23 aus. Die Filtermembran F-201 bleibt ethanolfeucht – unkritisch, sie wird monatlich gewechselt. Danach ist der ganze Zulauf ab M-201 gasgefüllt: Das nächste Standardrezept muss zuerst über den Bypass füllen (BP-A, Regel R19).",
+      open: ["XVN2", "XVF201", "XVBPa", "XVBPb", "XV403a", "XV403b", "XV408", "XV412"], regs: { PCV402: "offen" }, pumps: {},
+      chamber: { to: "n2", dir: "none", p: 0, T: 30 },
+      temper: { set: 30, mode: "halten", A: "oben", B: "oben" },
+      endpoint: "NIR / Taupunkt: kein Ethanol mehr im Bypass",
+      expect: { sink: "F23", noInlet: true },
     });
     step({
       id: "R6", group: "Reinigung · Stickstoff", title: "Niederdruckpfad ausblasen (XV-N2b)", dur: 10,

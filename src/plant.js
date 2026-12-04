@@ -43,7 +43,11 @@
   add({ id: "M201", type: "mixer", x: 205, y: 300, tag: "M-201", short: "Statischer Mischer", name: "Statischer Mischer, 24 Elemente", lp: "r" });
   add({ id: "HX201", type: "hx", x: 205, y: 345, tag: "HX-201", short: "Vorlauf-WÜ", name: "Vorlauf-Wärmeübertrager (Gemisch auf Kammertemperatur)", lp: "r" });
   add({ id: "FIC201", type: "instr", x: 205, y: 390, tag: "FIC-201", short: "Coriolis Gemisch", name: "Coriolis-Durchflussmesser Gemisch (Option)", lp: "r" });
-  add({ id: "F201", type: "filter", x: 205, y: 435, tag: "F-201", short: "Feinfilter 0,2 µm", name: "Feinfilter Zulauf 0,2 µm PTFE hydrophil", lp: "l" });
+  add({ id: "F201", type: "filter", x: 205, y: 435, tag: "F-201", short: "Feinfilter 0,2 µm", name: "Feinfilter Zulauf 0,2 µm PTFE hydrophil", lp: "r" });
+  add({ id: "J_N2", type: "junction", x: 205, y: 322 });
+  add({ id: "J_F1", type: "junction", x: 205, y: 412 });
+  add({ id: "J_F2", type: "junction", x: 205, y: 470 });
+  add({ id: "XVF201", type: "valve", x: 172, y: 470, tag: "XV-F201", short: "", name: "[v9] Filterumgehung F-201 (Membranventil, stromlos zu, nur Reinigung R18)", lp: "t" });
   add({ id: "J_P201", type: "junction", x: 232, y: 470 });
   add({ id: "PSV201", type: "psv", x: 232, y: 505, tag: "PSV-201", short: "6 bar", name: "Sicherheitsventil Zulauf 6 bar", lp: "l" });
   add({ id: "J_F", type: "junction", x: 260, y: 470 });
@@ -58,9 +62,9 @@
   add({ id: "MK_BP", type: "marker", x: 420, y: 612, short: "→ Sammler AVB", name: "Verbinder: Vorspül-Bypass zum Sammlerblock AVB-401" });
   // Stickstoff
   add({ id: "N2SUP", type: "source", medium: "n2", x: 50, y: 640, w: 80, h: 34, tag: "N₂", short: "Stickstoff", name: "Stickstoffversorgung (Hausnetz oder Flasche)" });
-  add({ id: "PRN2", type: "reg", x: 150, y: 640, tag: "DM", short: "≤ 0,5 bar", name: "Druckminderer ≤ 0,5 bar + Filter (Stickstoff-Spülung)", lp: "b", fixed: true });
-  add({ id: "XVN2", type: "valve", sf: true, x: 240, y: 640, tag: "XV-N2", short: "N₂-Spülung", name: "Kugelhahn Stickstoff-Spülung (stromlos zu, SF-ND, nur Reinigung R18)", lp: "b" });
-  add({ id: "CVN2", type: "cv", x: 310, y: 640, tag: "CV-N2", short: "", name: "Rückschlagventil Stickstoff", lp: "b" });
+  add({ id: "PRN2", type: "reg", x: 150, y: 640, tag: "DM", short: "≤ 0,5 bar", name: "Druckminderer ≤ 0,5 bar + Filter (Stickstoff-Spülung)", lp: "r", fixed: true });
+  add({ id: "XVN2", type: "valve", x: 100, y: 545, tag: "XV-N2", short: "N₂-Spülung", name: "[v9] Membranventil Stickstoff-Spülung, Niederdruck (stromlos zu, nur Reinigung R18), Einspeisung hinter M-201", lp: "l" });
+  add({ id: "CVN2", type: "cv", x: 100, y: 500, tag: "CV-N2", short: "", name: "Rückschlagventil Stickstoff", lp: "l" });
   add({ id: "XVN2b", type: "valve", x: 150, y: 700, tag: "XV-N2b", short: "N₂ ausblasen", name: "Kugelhahn Stickstoff Ausblasen Niederdruckpfad (nur Reinigung)", lp: "r" });
   add({ id: "MK_N2a", type: "marker", x: 150, y: 750, short: "→ hinter XV-403b", name: "Verbinder: Stickstoff zum Niederdruck-Auslass hinter XV-403b" });
   add({ id: "J_N", type: "junction", x: 460, y: 640 });
@@ -165,8 +169,8 @@
   pipe("JB_DM", "JB_ET", [], B); pipe("JB_ET", "J_B", [], B);
   pipe("J_B", "P202", [], B);
   pipe("P201", "M201", [[110, 300]]); pipe("P202", "M201", [[405, 300]]);
-  pipe("M201", "HX201"); pipe("HX201", "FIC201"); pipe("FIC201", "F201");
-  pipe("F201", "J_P201", [[205, 470]]); pipe("J_P201", "J_F");
+  pipe("M201", "J_N2"); pipe("J_N2", "HX201"); pipe("HX201", "FIC201"); pipe("FIC201", "J_F1"); pipe("J_F1", "F201"); pipe("J_F1", "XVF201", [[140, 412], [140, 470]]); pipe("XVF201", "J_F2");
+  pipe("F201", "J_F2"); pipe("J_F2", "J_P201"); pipe("J_P201", "J_F");
   pipe("J_P201", "PSV201", [], { stub: true });
   pipe("J_F", "XV203a"); pipe("XV203a", "XV203b"); pipe("XV203a", "PSV204", [[360, 470]], { stub: true });
   pipe("XV203b", "J_IN");
@@ -174,10 +178,10 @@
   pipe("XVBPb", "MK_BP", [[420, 545]]);
   pipe("MK_BP", "MK_BPt", [], { hidden: true });
   pipe("J_IN", "J_T", [[460, 230]]);
-  pipe("J_IN", "J_N", [], { bidir: true }); // Stickstoff kann von J_N auch nach oben zu XV-T-ein
+  pipe("J_IN", "J_N");
   pipe("J_N", "J_C", [[460, 690]]);
   // Stickstoff
-  pipe("N2SUP", "PRN2"); pipe("PRN2", "XVN2"); pipe("XVN2", "CVN2"); pipe("CVN2", "J_N");
+  pipe("N2SUP", "PRN2"); pipe("PRN2", "XVN2", [[150, 610], [100, 610]]); pipe("XVN2", "CVN2"); pipe("CVN2", "J_N2", [[100, 322]]);
   pipe("PRN2", "XVN2b", [[150, 670]]); pipe("XVN2b", "MK_N2a");
   pipe("MK_N2a", "MK_N2b", [], { hidden: true });
   // Spritzenpumpe

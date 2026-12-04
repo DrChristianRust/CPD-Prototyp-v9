@@ -1,4 +1,6 @@
-# CPD-Prototyp – Prozesssimulation (Dummysteuerung)
+# CPD-Prototyp – Prozesssimulation (Dummysteuerung) · v9
+
+> Stand **v9**. Der Stand v8 liegt unverändert im Repository `CPD-Prototyp`.
 
 Grafisches Modell des geplanten Kritisch-Punkt-Trockners mit integriertem
 Lösemittelaustausch. Es zeigt für jeden Rezeptschritt, welche Ventile offen sind,
@@ -32,15 +34,19 @@ Links wählen Sie das Rezept:
 - **Standardrezept (6 Plätze):** S0 Beladen und Fluten bis S9 Abschluss.
 - **Reinigung mit Stickstoff (monatlich, ohne Substrate):** Kammer leer schließen,
   Schlüsselschalter „Reinigung“ → DI-Wasser von unten einfluten und spülen →
-  Lanzen, Äste und Probenahme spülen → mit Stickstoff von oben entleeren (XV-N2,
-  ≤ 0,5 bar, Ablauf drucklos über XV-408) → Ethanol spülen → mit Stickstoff trocken
-  blasen → Niederdruckpfad über XV-N2b ausblasen → Abschluss. Danach folgt als eigener
+  Lanzen, Äste und Probenahme spülen → mit Stickstoff entleeren (XV-N2 hinter M-201,
+  ≤ 0,5 bar, über die Filterumgehung XV-F201 und XV-T-ein; Ablauf drucklos über XV-408)
+  → Ethanol spülen → mit Stickstoff Zulauf und Kammer trocken blasen → Vorspül-Bypass
+  ausblasen (R5b) → Niederdruckpfad über XV-N2b ausblasen → Abschluss. Danach folgt als eigener
   Lauf ein CO₂-Leerlauf mit Zeugenplatten. Stickstoff ist nur hier freigegeben (R18).
 
-Die Option **„Vorspülen über Bypass“** fügt vor jedem neuen Medium einen Schritt ein
-(Startgemisch vor S0b, DMSO vor S1a, Ethanol vor S3): Das Medium läuft über
-XV-BPa/b an der abgesperrten Kammer vorbei durch Sammler und NIR-Zelle in den
-Abfall (Identitätsprüfung).
+Vor S0b steht immer der Pflichtschritt **BP-A** (Regel R19, v9): Der Zulauf ist nach
+der Reinigung gasgefüllt und wird zuerst über den Bypass mit Startgemisch gefüllt, bis
+FIC-201 eine stabile Dichte ohne Gasblasen meldet. Erst dann gibt R19 XV-203a/b frei.
+
+Die Option **„Vorspülen über Bypass“** fügt zusätzlich vor DMSO (S1a) und Ethanol (S3)
+einen Schritt ein: Das Medium läuft über XV-BPa/b an der abgesperrten Kammer vorbei
+durch Sammler und NIR-Zelle in den Abfall (Identitätsprüfung).
 
 ### Prozessparameter
 
@@ -78,7 +84,22 @@ SF-ND (Trennung Hoch-/Niederdruck).
 
 ## Planungsstand
 
-R&I v7 mit den Änderungen aus v8:
+R&I v7 mit den Änderungen aus v8 und v9.
+
+**v9 – Stickstoff-Einspeisung hinter dem Mischer:**
+
+- XV-N2 und CV-N2 speisen direkt hinter M-201 ein (vorher hinter XV-203b an der
+  Kammer). Der Stickstoff bläst damit auch HX-201, FIC-201, XV-203a/b und den
+  Vorspül-Bypass bis zur NIR-Zelle aus.
+- XV-N2 liegt vor der Doppelabsperrung und ist jetzt ein Niederdruckventil; ein
+  Hochdruckanschluss an der Kammer entfällt. Die Rückschlagventile am Mischer halten
+  das Gas von den Pumpen fern.
+- Neue Filterumgehung **XV-F201** (nur Reinigung, R18): Die nasse 0,2-µm-Membran lässt
+  bei 0,5 bar kein Gas durch.
+- Neuer Reinigungsschritt **R5b** (Bypass ausblasen) und neue Regel **R19**
+  (Kammerzulauf erst nach Füllen über den Bypass, Pflichtschritt BP-A).
+
+**v8:**
 
 - **Spritzenpumpe P-301** (Chemyx Fusion 6000-X, 20-mL-Edelstahlspritze) statt
   HPLC-Pumpe. S5 läuft in zwei Hüben mit Nachfüllen über XV-301 bei geschlossenem

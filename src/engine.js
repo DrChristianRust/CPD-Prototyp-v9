@@ -184,9 +184,13 @@
     const sfOpen = SF_ND.filter((x) => v[x]);
     chk("SF-ND", "SF-ND: Trennstellen zur Niederdruckseite nur bei Kammerdruck ≤ 4 bar offen",
       p <= 4 || sfOpen.length === 0, sfOpen.length > 0 || p > 4);
-    chk("SF-ND-N2", "SF-ND: Stickstoff-Spülung XV-N2 nur bei ≤ 0,1 bar", !(v.XVN2 && p > 0.1), !!v.XVN2);
-    chk("R18", "R18: Stickstoff-Ventile XV-N2 / XV-N2b nur im Reinigungsrezept",
-      !((v.XVN2 || v.XVN2b) && !st.flags.cleaning), !!(v.XVN2 || v.XVN2b));
+    chk("N2-p", "Stickstoff zur Kammer (XV-N2 und XV-203a/b offen) nur bei ≤ 0,1 bar",
+      !(v.XVN2 && v.XV203a && v.XV203b && p > 0.1), !!(v.XVN2 && v.XV203a && v.XV203b));
+    chk("R18", "R18: Stickstoff-Ventile XV-N2 / XV-N2b und Filterumgehung XV-F201 nur im Reinigungsrezept",
+      !((v.XVN2 || v.XVN2b || v.XVF201) && !st.flags.cleaning), !!(v.XVN2 || v.XVN2b || v.XVF201));
+    // [v9] Nach dem Trockenblasen ist der Zulauf gasgefüllt: erst über den Bypass vorspülen (FIC-201 Dichte stabil)
+    chk("R19", "R19: Zulauf zur Kammer (XV-203a/b) erst nach Vorspülen über den Bypass – Dichte FIC-201 stabil, keine Gasblasen",
+      !(v.XV203a && v.XV203b && !st.flags.cleaning && !st.flags.feedPrimed), !!(v.XV203a && v.XV203b && !st.flags.cleaning));
     chk("XV-408", "Ablass-Bypass XV-408 nur bei ≤ 0,1 bar und trockenen Filmen bzw. Reinigung",
       !(v.XV408 && (p > 0.1 || !(st.flags.films === "trocken" || st.flags.cleaning))), !!v.XV408);
     chk("XV-301", "Nachfüllen P-301 (XV-301) nur bei geschlossenem XV-T-ein", !(v.XV301 && v.XVTIN), !!v.XV301);
@@ -373,7 +377,7 @@
   }
 
   /** Sicherer Zustand "Halten": Ventile/Pumpen nach Seite 2 des R&I. */
-  const HOLD_CLOSE = ["XVRAUM", "XV102", "XV203a", "XV203b", "XVBPa", "XVBPb", "XV403a", "XV403b", "XVN2", "XVN2b", "XV408"];
+  const HOLD_CLOSE = ["XVRAUM", "XV102", "XV203a", "XV203b", "XVBPa", "XVBPb", "XV403a", "XV403b", "XVN2", "XVN2b", "XVF201", "XV408"];
   function holdOverrides() {
     const valves = {};
     HOLD_CLOSE.forEach((id) => (valves[id] = false));
