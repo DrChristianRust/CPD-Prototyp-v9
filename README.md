@@ -99,6 +99,17 @@ R&I v7 mit den Änderungen aus v8 und v9.
 - Neuer Reinigungsschritt **R5b** (Bypass ausblasen) und neue Regel **R19**
   (Kammerzulauf erst nach Füllen über den Bypass, Pflichtschritt BP-A).
 
+**v9 – Medien:**
+
+- Startgemisch **60 % DMSO / 40 % Wasser** (vorher 50/50). S1 beginnt bei 60 %.
+- Der abnehmbare DI-Anschluss ist durch einen **Wassertank 20 L** (entgast,
+  N₂-überlagert, Waage WI-4) ersetzt. Wasser ist Prozess- und Reinigungsmedium:
+  Entnahme über MV-A4 (Kanal A) und neu **MV-B3** (Kanal B, Tauchrohr).
+- Rezeptoption **„Übergang über Wasser“**: Startgemisch → Wasser (von oben, W1a–W1c)
+  → DMSO (von unten in flachen Stufen W2-x, dann kontinuierlich W2c). Keine dritte
+  Pumpe nötig: Jeder Übergang braucht nur zwei Medien auf verschiedenen Kanälen.
+- Neue Regel **R20**: Wasserplätze ab der Ethanolphase gesperrt.
+
 **v8:**
 
 - **Spritzenpumpe P-301** (Chemyx Fusion 6000-X, 20-mL-Edelstahlspritze) statt

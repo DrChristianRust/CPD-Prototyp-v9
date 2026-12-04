@@ -19,15 +19,17 @@
   const add = (o) => N.push(o);
 
   // ---------------- Lösemittel (Niederdruck) ----------------
-  add({ id: "T_ST", type: "tank", role: "source", medium: "start", x: 70, y: 92, w: 78, h: 62, tag: "Tank", short: "Startgemisch 20 L", name: "Vorratstank Startgemisch Wasser/DMSO 50/50, 20 L" });
+  add({ id: "T_ST", type: "tank", role: "source", medium: "start", x: 70, y: 92, w: 78, h: 62, tag: "Tank", short: "Startgemisch 20 L", name: "Vorratstank Startgemisch 60 % DMSO / 40 % Wasser, 20 L" });
   add({ id: "T_DM", type: "tank", role: "source", medium: "dmso", x: 165, y: 92, w: 78, h: 62, tag: "Tank", short: "DMSO 80–100 L", name: "Vorratstank DMSO 80–100 L (Heizmatte 25 °C)" });
   add({ id: "T_ET", type: "tank", role: "source", medium: "etoh", x: 260, y: 92, w: 78, h: 62, tag: "Tank", short: "Ethanol 60 L", name: "Vorratstank Ethanol wasserfrei 60 L" });
-  add({ id: "T_DI", type: "tank", role: "source", medium: "water", x: 355, y: 92, w: 78, h: 62, tag: "Anschluss", short: "DI-Wasser", name: "DI-Wasser-Anschluss mit Systemtrenner (nur Reinigung)", dashed: true });
+  add({ id: "T_DI", type: "tank", role: "source", medium: "water", x: 355, y: 92, w: 78, h: 62, tag: "Tank", short: "Wasser 20 L", name: "[v9] Wassertank 20 L (entgastes DI-Wasser, N₂-überlagert) für Prozess und Reinigung" });
   // Kanal A: Bodenentnahme, Ventile unter den Tanks, Sammelleitung y = 200
   add({ id: "MVA_ST", type: "valve", x: 70, y: 168, tag: "MV-A1", short: "", name: "Medienwahl-Ventilblock A, Platz Startgemisch (Membranventil, stromlos zu)", lp: "l" });
   add({ id: "MVA_DM", type: "valve", x: 165, y: 168, tag: "MV-A2", short: "", name: "Medienwahl-Ventilblock A, Platz DMSO (Membranventil, stromlos zu)", lp: "l" });
   add({ id: "MVA_ET", type: "valve", x: 260, y: 168, tag: "MV-A3", short: "", name: "Medienwahl-Ventilblock A, Platz Ethanol (Membranventil, stromlos zu)", lp: "l" });
-  add({ id: "MVA_DI", type: "valve", x: 355, y: 168, tag: "MV-A4", short: "", name: "Medienwahl-Ventilblock A, Platz DI-Wasser (nur Reinigung)", lp: "l" });
+  add({ id: "MVA_DI", type: "valve", x: 355, y: 168, tag: "MV-A4", short: "", name: "Medienwahl-Ventilblock A, Platz Wasser", lp: "l" });
+  add({ id: "MVB_W", type: "valve", x: 355, y: 44, tag: "MV-B3", short: "", name: "[v9] Medienwahl-Ventilblock B, Platz Wasser (Tauchrohr)", lp: "l" });
+  add({ id: "JB_W", type: "junction", x: 355, y: 18 });
   add({ id: "JA_DI", type: "junction", x: 355, y: 200 });
   add({ id: "JA_ET", type: "junction", x: 260, y: 200 });
   add({ id: "JA_DM", type: "junction", x: 165, y: 200 });
@@ -166,7 +168,8 @@
   // Kanal B (Tauchrohr von oben)
   pipe("T_DM", "MVB_DM", [], B); pipe("T_ET", "MVB_ET", [], B);
   pipe("MVB_DM", "JB_DM", [], B); pipe("MVB_ET", "JB_ET", [], B);
-  pipe("JB_DM", "JB_ET", [], B); pipe("JB_ET", "J_B", [], B);
+  pipe("T_DI", "MVB_W", [], B); pipe("MVB_W", "JB_W", [], B);
+  pipe("JB_DM", "JB_ET", [], B); pipe("JB_ET", "JB_W", [], B); pipe("JB_W", "J_B", [], B);
   pipe("J_B", "P202", [], B);
   pipe("P201", "M201", [[110, 300]]); pipe("P202", "M201", [[405, 300]]);
   pipe("M201", "J_N2"); pipe("J_N2", "HX201"); pipe("HX201", "FIC201"); pipe("FIC201", "J_F1"); pipe("J_F1", "F201"); pipe("J_F1", "XVF201", [[140, 412], [140, 470]]); pipe("XVF201", "J_F2");
@@ -288,7 +291,7 @@
 
   const LABELS = [
     [232, 214, "Kanal A · Bodenentnahme"],
-    [336, 33, "Kanal B · Tauchrohr"],
+    [95, 22, "Kanal B · Tauchrohr"],
   ];
 
   CPD.plant = { labels: LABELS, nodes: N, pipes: P, tnodes: TN, tpipes: TP, width: 1600, height: 820 };

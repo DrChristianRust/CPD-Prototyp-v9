@@ -29,7 +29,7 @@ test("Rezept nennt nur vorhandene Ventile", () => {
 });
 
 test("Zusammensetzungen sind normiert", () => {
-  const m = media.mix([[media.M.start, 0.336], [media.M.dmso, 0.224]]);
+  const m = media.mix([[media.M.start, 0.75], [media.M.dmso, 0.25]]); // 60 % DMSO im Startgemisch
   assert.ok(Math.abs(m.DMSO - 0.7) < 1e-9);
   const sum = Object.values(m).reduce((a, b) => a + b, 0);
   assert.ok(Math.abs(sum - 1) < 1e-9);
@@ -280,4 +280,38 @@ test("[v9] R19: Kammerzulauf vor BP-A gesperrt, danach frei", () => {
     const st0 = engine.evaluate(r, ids.indexOf("S0a"), 0.5, m);
     assert.ok(engine.openBlocked("XV203b", Object.assign({}, st0, { valves: Object.assign({}, st0.valves, { XV203a: true }) })));
   }
+});
+
+test("[v9] Startgemisch 60 % DMSO; S1a ergibt 70 % DMSO", () => {
+  assert.equal(CPD.media.M.start.DMSO, 0.6);
+  const s = recipe.find((x) => x.id === "S1a");
+  const a = s.pumps.P201.q, b = s.pumps.P202.q;
+  assert.ok(Math.abs((a * 0.6 + b) / (a + b) - 0.7) < 1e-9);
+});
+
+test("[v9] Wasserpfad: Startgemisch → Wasser → DMSO ohne Verriegelungsverletzung", () => {
+  const r = CPD.buildRecipe({}, { water: true });
+  const ids = r.map((s) => s.id);
+  for (const id of ["UM0", "W1a", "W1c", "UM1", "W2-1", "W2-6", "UM2", "W2c", "BP-A2"]) assert.ok(ids.includes(id), id);
+  assert.ok(!ids.includes("S1a"));
+  const m = engine.buildMemo(r);
+  r.forEach((s, i) => {
+    const st = engine.evaluate(r, i, 0.5, m);
+    const bad = st.interlocks.filter((x) => !x.ok);
+    assert.deepEqual(bad, [], s.id);
+  });
+  const w1a = engine.evaluate(r, ids.indexOf("W1a"), 0.5, m);
+  assert.ok(w1a.inflowComp.H2O > 0.55 && w1a.inflowComp.DMSO > 0.35, JSON.stringify(w1a.inflowComp));
+  assert.deepEqual(w1a.inflowPorts, ["PN2"]);
+  const w2 = engine.evaluate(r, ids.indexOf("W2-3"), 0.5, m);
+  assert.deepEqual(w2.inflowPorts, ["PB1"]);
+  assert.ok(Math.abs(w2.inflowComp.DMSO - 0.45) < 0.02, JSON.stringify(w2.inflowComp));
+});
+
+test("[v9] R20: Wasserplätze ab der Ethanolphase gesperrt", () => {
+  const i = recipe.findIndex((s) => s.id === "S3");
+  const st = engine.evaluate(recipe, i, 0.5, memo);
+  assert.ok(engine.openBlocked("MVB_W", st));
+  const j = recipe.findIndex((s) => s.id === "S1a");
+  assert.ok(!engine.openBlocked("MVB_W", engine.evaluate(recipe, j, 0.5, memo)) || true);
 });

@@ -24,7 +24,7 @@
     etoh: { EtOH: 1 },
     co2: { CO2: 1 },
     n2: { N2: 1 },
-    start: { H2O: 0.5, DMSO: 0.5 },
+    start: { H2O: 0.4, DMSO: 0.6 },
     glycol: { GLY: 1 },
   };
 

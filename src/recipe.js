@@ -21,9 +21,12 @@
   const PARAMS = [
     { id: "fill_v", steps: ["S0b"], label: "Füllrate (Steiggeschwindigkeit des Spiegels)", unit: "mm/s", min: 0.05, max: 1, step: 0.05, def: 0.2, hint: "langsamer = weniger Lufteinschlüsse an Rahmen und Fenstern" },
     { id: "stiff_p", steps: ["S0d"], label: "Prüfdruck Steifigkeitstest", unit: "bar", min: 2.5, max: 4, step: 0.1, def: 3.5, hint: "muss ≤ 4 bar bleiben, sonst sperrt SF-ND die Trennstellen" },
-    { id: "v_gap", steps: ["S1a", "S1b", "S1c", "S3", "S4a", "S4c"], label: "Spaltgeschwindigkeit Phase A", unit: "mm/s", min: 0.2, max: 0.8, step: 0.05, def: 0.45, hint: "0,45 mm/s ≈ 0,56 L/min" },
+    { id: "v_gap", steps: ["S1a", "S1b", "S1c", "W1a", "W1b", "W1c", "W2-1", "W2-2", "W2-3", "W2-4", "W2-5", "W2-6", "W2-7", "W2-8", "W2-9", "W2c", "S3", "S4a", "S4c"], label: "Spaltgeschwindigkeit Phase A", unit: "mm/s", min: 0.2, max: 0.8, step: 0.05, def: 0.45, hint: "0,45 mm/s ≈ 0,56 L/min" },
     { id: "vk_s1", steps: ["S1a", "S1b"], label: "Volumen je Stufe", unit: "V_K", min: 0.8, max: 3, step: 0.1, def: 1.3 },
     { id: "vk_s1c", steps: ["S1c"], label: "Volumen des Gradienten 85 → 100 %", unit: "V_K", min: 2, max: 6, step: 0.5, def: 3 },
+    { id: "vk_w", steps: ["W1a", "W1b", "W2-1", "W2-2", "W2-3", "W2-4", "W2-5", "W2-6", "W2-7", "W2-8", "W2-9"], label: "Volumen je Stufe (Wasserpfad)", unit: "V_K", min: 0.8, max: 3, step: 0.1, def: 1.3 },
+    { id: "w_step", steps: ["W2-1", "W2-2", "W2-3", "W2-4", "W2-5", "W2-6", "W2-7", "W2-8", "W2-9"], label: "Stufenhöhe Wasser → DMSO", unit: "%-Pkt.", min: 10, max: 30, step: 5, def: 15, hint: "Mischungswärme Wasser/DMSO: flache Stufen (≤ 15–20 %-Punkte)" },
+    { id: "vk_wc", steps: ["W1c", "W2c"], label: "Volumen der kontinuierlichen Gradienten", unit: "V_K", min: 2, max: 6, step: 0.5, def: 3 },
     { id: "T_pva", steps: ["S2a", "S2b", "S2c", "S2d", "S2e"], label: "Lösetemperatur PVA", unit: "°C", min: 30, max: 45, step: 0.5, def: 38 },
     { id: "heat_pva", steps: ["S2a"], label: "Heizrate", unit: "K/min", min: 0.1, max: 0.5, step: 0.05, def: 0.3 },
     { id: "pva_n", steps: ["S2b"], label: "Anzahl Halte-/Spülzyklen", unit: "", min: 1, max: 6, step: 1, def: 3 },
@@ -43,7 +46,7 @@
     { id: "heat_sc", steps: ["S7"], label: "Heizrate außerhalb des Widom-Bereichs", unit: "K/min", min: 0.1, max: 0.5, step: 0.05, def: 0.3 },
     { id: "heat_w", steps: ["S7"], label: "Heizrate im Widom-Bereich (33–43 °C)", unit: "K/min", min: 0.05, max: 0.3, step: 0.05, def: 0.1 },
     { id: "depr", steps: ["S8"], label: "Entspannrate", unit: "bar/min", min: 0.3, max: 3, step: 0.1, def: 1 },
-    { id: "bp_v", steps: ["BP-A", "BP-B1", "BP-B2"], label: "Vorspülvolumen je Medium", unit: "L", min: 0.2, max: 1.5, step: 0.1, def: 0.4, hint: "Kanal, Mischer, Filter, Bypass und NIR-Zelle bis zur Identitätsprüfung" },
+    { id: "bp_v", steps: ["BP-A", "BP-B1", "BP-A2", "BP-B2"], label: "Vorspülvolumen je Medium", unit: "L", min: 0.2, max: 1.5, step: 0.1, def: 0.4, hint: "Kanal, Mischer, Filter, Bypass und NIR-Zelle bis zur Identitätsprüfung" },
     { id: "cl_q", steps: ["R1", "R2", "R4"], label: "Förderrate Reinigung", unit: "L/min", min: 0.2, max: 1, step: 0.05, def: 0.5 },
     { id: "cl_vk_di", steps: ["R1"], label: "Spülvolumen DI-Wasser", unit: "V_K", min: 1, max: 5, step: 0.5, def: 2 },
     { id: "cl_T", steps: ["R1", "R2"], label: "Temperatur DI-Wasser-Spülung", unit: "°C", min: 25, max: 50, step: 1, def: 40, hint: "unter TSH-001 (55 °C) bleiben" },
@@ -55,18 +58,20 @@
   const UP_LIQ = ["XVBIN", "XVTAUS", "XV403a", "XV403b"];
   const DOWN_LIQ = ["XVTIN", "XVBAUS", "XV403a", "XV403b"];
   const FEED = ["XV203a", "XV203b"];
+  const START_DMSO = 0.6; // [v9] Startgemisch 60 % DMSO / 40 % Wasser
   const LIQ_REGS = { PCV402: "offen", PCV401: "regelt" };
   const r1 = (x) => Math.round(x * 10) / 10;
   const fmt = (x, d) => x.toFixed(d === undefined ? 1 : d).replace(".", ",");
 
   function buildRecipe(P, opt) {
     P = Object.assign(defaults(), P || {});
-    opt = Object.assign({ kind: "standard", bypass: true }, opt || {});
+    opt = Object.assign({ kind: "standard", bypass: true, water: false }, opt || {});
     if (opt.kind === "clean") return buildClean(P);
     const S = [];
     const step = (o) => S.push(o);
     const qGap = P.v_gap * Q_GAP;
     const durV = (vk, q) => r1((vk * VK) / q);
+    const fA = (c) => (1 - c) / (1 - START_DMSO); // Anteil Kanal A (Startgemisch) für c DMSO mit Kanal B = DMSO
 
     step({
       id: "S0a", group: "S0 Beladen", title: "Filme trocken einsetzen", dur: 10,
@@ -111,48 +116,111 @@
       endpoint: "Gas ≤ 2 mL",
       expect: { inlet: "PB1", sink: null },
     });
-    step({
-      id: "S1a", group: "S1 Startgemisch → DMSO", title: "50 → 70 % DMSO, von unten", dur: durV(P.vk_s1, qGap),
-      desc: `Kanal A Startgemisch (${fmt(0.6 * qGap, 2)} L/min) + Kanal B DMSO (${fmt(0.4 * qGap, 2)} L/min) ergibt 70 % DMSO. Aufwärts, weil das neue Medium schwerer ist (stabile Schichtung).`,
-      open: ["MVA_ST", "MVB_DM", ...FEED, ...UP_LIQ, "XV411"], regs: LIQ_REGS,
-      pumps: { P201: { q: 0.6 * qGap }, P202: { q: 0.4 * qGap } },
-      chamber: { to: { DMSO: 0.7, H2O: 0.3 }, dir: "up", p: [[0, P.stiff_p], [0.1, 2], [1, 2]], T: 25, front: 0.75, bt: [0.6, 1] },
-      temper: { set: 25, mode: "halten", A: "oben", B: "oben" },
-      flags: { pva: true },
-      endpoint: `${fmt(P.vk_s1)} Kammervolumina`,
-      expect: { inlet: "PB1", sink: "F1" },
-    });
-    step({
-      id: "S1b", group: "S1 Startgemisch → DMSO", title: "70 → 85 % DMSO, von unten", dur: durV(P.vk_s1, qGap),
-      desc: `Kanal A ${fmt(0.3 * qGap, 2)} L/min + Kanal B ${fmt(0.7 * qGap, 2)} L/min ergibt 85 % DMSO.`,
-      open: ["MVA_ST", "MVB_DM", ...FEED, ...UP_LIQ, "XV411"], regs: LIQ_REGS,
-      pumps: { P201: { q: 0.3 * qGap }, P202: { q: 0.7 * qGap } },
-      chamber: { to: { DMSO: 0.85, H2O: 0.15 }, dir: "up", p: 2, T: 25, front: 0.75, bt: [0.6, 1] },
-      temper: { set: 25, mode: "halten", A: "oben", B: "oben" },
-      flags: { pva: true },
-      endpoint: `${fmt(P.vk_s1)} Kammervolumina`,
-      expect: { inlet: "PB1", sink: "F1" },
-    });
-    step({
-      id: "UM", group: "S1 Startgemisch → DMSO", title: "Richtung umschalten ↑ → ↓", dur: 3,
-      desc: "Durchfluss mit Rampe auf 0, 60 s Ruhe. Zuerst den neuen Auslass XV-B-aus öffnen, dann den alten XV-T-aus schließen (make before break). Erst dann wieder anfahren.",
-      open: ["XVTAUS", "XVBAUS", "XV403a", "XV403b", "XV411"], regs: LIQ_REGS, pumps: {},
-      chamber: { to: { DMSO: 0.85, H2O: 0.15 }, dir: "none", p: 2, T: 25 },
-      temper: { set: 25, mode: "halten", A: "oben", B: "oben" },
-      flags: { pva: true },
-      endpoint: "Durchfluss 0, beide Auslässe kurz offen",
-    });
-    step({
-      id: "S1c", group: "S1 Startgemisch → DMSO", title: "85 → 100 % DMSO, von oben (kontinuierlich)", dur: durV(P.vk_s1c, qGap),
-      desc: `Geringer Dichteunterschied → kontinuierlicher Gradient über ${fmt(P.vk_s1c)} Kammervolumina, Zulauf oben über N2, Ablauf unten über B2. Zulauf 0,2 K wärmer.`,
-      open: ["MVA_ST", "MVB_DM", ...FEED, ...DOWN_LIQ, "XV411"], regs: LIQ_REGS,
-      pumps: { P201: { q: [0.3 * qGap, 0] }, P202: { q: [0.7 * qGap, qGap] } },
-      chamber: { to: "dmso", dir: "down", p: 2, T: 25, front: 0.4, bt: [0.25, 0.75] },
-      temper: { set: 25.2, mode: "halten", A: "oben", B: "oben" },
-      flags: { pva: true },
-      endpoint: "Wasser ≤ 1 % (NIR)",
-      expect: { inlet: "PN2", sink: "F1" },
-    });
+    if (!opt.water) {
+      step({
+        id: "S1a", group: "S1 Startgemisch → DMSO", title: "60 → 70 % DMSO, von unten", dur: durV(P.vk_s1, qGap),
+        desc: `Kanal A Startgemisch (${fmt(fA(0.7) * qGap, 2)} L/min) + Kanal B DMSO (${fmt((1 - fA(0.7)) * qGap, 2)} L/min) ergibt 70 % DMSO. Aufwärts, weil das neue Medium schwerer ist (stabile Schichtung).`,
+        open: ["MVA_ST", "MVB_DM", ...FEED, ...UP_LIQ, "XV411"], regs: LIQ_REGS,
+        pumps: { P201: { q: fA(0.7) * qGap }, P202: { q: (1 - fA(0.7)) * qGap } },
+        chamber: { to: { DMSO: 0.7, H2O: 0.3 }, dir: "up", p: [[0, P.stiff_p], [0.1, 2], [1, 2]], T: 25, front: 0.75, bt: [0.6, 1] },
+        temper: { set: 25, mode: "halten", A: "oben", B: "oben" },
+        flags: { pva: true },
+        endpoint: `${fmt(P.vk_s1)} Kammervolumina`,
+        expect: { inlet: "PB1", sink: "F1" },
+      });
+      step({
+        id: "S1b", group: "S1 Startgemisch → DMSO", title: "70 → 85 % DMSO, von unten", dur: durV(P.vk_s1, qGap),
+        desc: `Kanal A ${fmt(fA(0.85) * qGap, 2)} L/min + Kanal B ${fmt((1 - fA(0.85)) * qGap, 2)} L/min ergibt 85 % DMSO.`,
+        open: ["MVA_ST", "MVB_DM", ...FEED, ...UP_LIQ, "XV411"], regs: LIQ_REGS,
+        pumps: { P201: { q: fA(0.85) * qGap }, P202: { q: (1 - fA(0.85)) * qGap } },
+        chamber: { to: { DMSO: 0.85, H2O: 0.15 }, dir: "up", p: 2, T: 25, front: 0.75, bt: [0.6, 1] },
+        temper: { set: 25, mode: "halten", A: "oben", B: "oben" },
+        flags: { pva: true },
+        endpoint: `${fmt(P.vk_s1)} Kammervolumina`,
+        expect: { inlet: "PB1", sink: "F1" },
+      });
+      step({
+        id: "UM", group: "S1 Startgemisch → DMSO", title: "Richtung umschalten ↑ → ↓", dur: 3,
+        desc: "Durchfluss mit Rampe auf 0, 60 s Ruhe. Zuerst den neuen Auslass XV-B-aus öffnen, dann den alten XV-T-aus schließen (make before break). Erst dann wieder anfahren.",
+        open: ["XVTAUS", "XVBAUS", "XV403a", "XV403b", "XV411"], regs: LIQ_REGS, pumps: {},
+        chamber: { to: { DMSO: 0.85, H2O: 0.15 }, dir: "none", p: 2, T: 25 },
+        temper: { set: 25, mode: "halten", A: "oben", B: "oben" },
+        flags: { pva: true },
+        endpoint: "Durchfluss 0, beide Auslässe kurz offen",
+      });
+      step({
+        id: "S1c", group: "S1 Startgemisch → DMSO", title: "85 → 100 % DMSO, von oben (kontinuierlich)", dur: durV(P.vk_s1c, qGap),
+        desc: `Geringer Dichteunterschied → kontinuierlicher Gradient über ${fmt(P.vk_s1c)} Kammervolumina, Zulauf oben über N2, Ablauf unten über B2. Zulauf 0,2 K wärmer.`,
+        open: ["MVA_ST", "MVB_DM", ...FEED, ...DOWN_LIQ, "XV411"], regs: LIQ_REGS,
+        pumps: { P201: { q: [fA(0.85) * qGap, 0] }, P202: { q: [(1 - fA(0.85)) * qGap, qGap] } },
+        chamber: { to: "dmso", dir: "down", p: 2, T: 25, front: 0.4, bt: [0.25, 0.75] },
+        temper: { set: 25.2, mode: "halten", A: "oben", B: "oben" },
+        flags: { pva: true },
+        endpoint: "Wasser ≤ 1 % (NIR)",
+        expect: { inlet: "PN2", sink: "F1" },
+      });
+    } else {
+      // [v9] Variante: Startgemisch → Wasser (von oben, Wasser ist leichter) → DMSO (von unten, stufenweise)
+      const gW = "S1 Startgemisch → Wasser", gD = "S1 Wasser → DMSO";
+      const qW = qGap;
+      const um = (id, group, title, to, p) => step({
+        id, group, title, dur: 3,
+        desc: "Durchfluss mit Rampe auf 0, 60 s Ruhe. Zuerst den neuen Auslass öffnen, dann den alten schließen (make before break). Erst dann wieder anfahren.",
+        open: ["XVTAUS", "XVBAUS", "XV403a", "XV403b", "XV411"], regs: LIQ_REGS, pumps: {},
+        chamber: { to, dir: "none", p, T: 25 },
+        temper: { set: 25, mode: "halten", A: "oben", B: "oben" },
+        flags: { pva: true }, endpoint: "Durchfluss 0, beide Auslässe kurz offen",
+      });
+      const fS = (c) => c / START_DMSO; // Anteil Kanal A (Startgemisch) bei Kanal B = Wasser
+      um("UM0", gW, "Richtung umschalten ↑ → ↓", "start", [[0, P.stiff_p], [0.3, 2], [1, 2]]);
+      [["W1a", 0.4], ["W1b", 0.2]].forEach(([id, c]) => step({
+        id, group: gW, title: `${Math.round((c + 0.2) * 100)} → ${Math.round(c * 100)} % DMSO, von oben`, dur: durV(P.vk_w, qW),
+        desc: `Kanal A Startgemisch (${fmt(fS(c) * qW, 2)} L/min) + Kanal B Wasser über MV-B3 (${fmt((1 - fS(c)) * qW, 2)} L/min) ergibt ${Math.round(c * 100)} % DMSO. Abwärts von N2 nach B2, weil das neue Medium leichter ist (stabile Schichtung). Wasser entgast und N₂-überlagert, Zulauf 0,2 K wärmer.`,
+        open: ["MVA_ST", "MVB_W", ...FEED, ...DOWN_LIQ, "XV411"], regs: LIQ_REGS,
+        pumps: { P201: { q: fS(c) * qW }, P202: { q: (1 - fS(c)) * qW } },
+        chamber: { to: { DMSO: c, H2O: 1 - c }, dir: "down", p: 2, T: 25, front: 0.75, bt: [0.6, 1] },
+        temper: { set: 25, mode: "halten", A: "oben", B: "oben" },
+        flags: { pva: true }, endpoint: `${fmt(P.vk_w)} Kammervolumina`,
+        expect: { inlet: "PN2", sink: "F1" },
+      }));
+      step({
+        id: "W1c", group: gW, title: "20 → 0 % DMSO, von oben (kontinuierlich)", dur: durV(P.vk_wc, qW),
+        desc: `Kontinuierlicher Gradient über ${fmt(P.vk_wc)} Kammervolumina bis reines Wasser. Prozessfrage: Reines Wasser kann die PVA-Schicht je nach Hydrolysegrad schon bei 25 °C anlösen oder quellen lassen [prüfen].`,
+        open: ["MVA_ST", "MVB_W", ...FEED, ...DOWN_LIQ, "XV411"], regs: LIQ_REGS,
+        pumps: { P201: { q: [fS(0.2) * qW, 0] }, P202: { q: [(1 - fS(0.2)) * qW, qW] } },
+        chamber: { to: "water", dir: "down", p: 2, T: 25, front: 0.4, bt: [0.25, 0.75] },
+        temper: { set: 25.2, mode: "halten", A: "oben", B: "oben" },
+        flags: { pva: true }, endpoint: "DMSO ≤ 1 % (NIR)",
+        expect: { inlet: "PN2", sink: "F1" },
+      });
+      um("UM1", gD, "Richtung umschalten ↓ → ↑", "water", 2);
+      const n = Math.max(1, Math.floor(90 / P.w_step + 1e-9));
+      for (let k = 1; k <= n; k++) {
+        const c = Math.min(0.9, (k * P.w_step) / 100), c0 = ((k - 1) * P.w_step) / 100;
+        step({
+          id: `W2-${k}`, group: gD, title: `${Math.round(c0 * 100)} → ${Math.round(c * 100)} % DMSO, von unten`, dur: durV(P.vk_w, qW),
+          desc: `Kanal A DMSO (${fmt(c * qW, 2)} L/min) + Kanal B Wasser (${fmt((1 - c) * qW, 2)} L/min) ergibt ${Math.round(c * 100)} % DMSO. Aufwärts, weil DMSO schwerer ist. Flache Stufen (${P.w_step} %-Punkte), weil Wasser und DMSO beim Mischen deutlich Wärme freisetzen; der Zulauf wird über HX-201 auf Kammertemperatur gehalten.`,
+          open: ["MVA_DM", "MVB_W", ...FEED, ...UP_LIQ, "XV411"], regs: LIQ_REGS,
+          pumps: { P201: { q: c * qW }, P202: { q: (1 - c) * qW } },
+          chamber: { to: { DMSO: c, H2O: 1 - c }, dir: "up", p: 2, T: 25, front: 0.75, bt: [0.6, 1] },
+          temper: { set: 25, mode: "halten", A: "oben", B: "oben" },
+          flags: { pva: true }, endpoint: `${fmt(P.vk_w)} Kammervolumina, ΔT ≤ 0,3 K`,
+          expect: { inlet: "PB1", sink: "F1" },
+        });
+      }
+      const cl = Math.min(0.9, (n * P.w_step) / 100);
+      um("UM2", gD, "Richtung umschalten ↑ → ↓", { DMSO: cl, H2O: 1 - cl }, 2);
+      step({
+        id: "W2c", group: gD, title: `${Math.round(cl * 100)} → 100 % DMSO, von oben (kontinuierlich)`, dur: durV(P.vk_wc, qW),
+        desc: `Geringer Dichteunterschied → kontinuierlicher Gradient über ${fmt(P.vk_wc)} Kammervolumina, Zulauf oben über N2, Ablauf unten über B2. Zulauf 0,2 K wärmer.`,
+        open: ["MVA_DM", "MVB_W", ...FEED, ...DOWN_LIQ, "XV411"], regs: LIQ_REGS,
+        pumps: { P201: { q: [cl * qW, qW] }, P202: { q: [(1 - cl) * qW, 0] } },
+        chamber: { to: "dmso", dir: "down", p: 2, T: 25, front: 0.4, bt: [0.25, 0.75] },
+        temper: { set: 25.2, mode: "halten", A: "oben", B: "oben" },
+        flags: { pva: true }, endpoint: "Wasser ≤ 1 % (NIR)",
+        expect: { inlet: "PN2", sink: "F1" },
+      });
+    }
     step({
       id: "S2a", group: "S2 PVA lösen", title: `Aufheizen auf ${fmt(P.T_pva)} °C im Stillstand`, dur: r1((P.T_pva - 25) / P.heat_pva),
       desc: `Von oben heizen (stabile Schichtung) mit ${fmt(P.heat_pva, 2)} K/min. Kein Durchfluss, Druck über PCV-401 gehalten.`,
@@ -364,18 +432,20 @@
       flags: { films: "trocken (überkritisch getrocknet)" },
       endpoint: "Freigabe Schlüsseltransfer",
     });
-    insertBypass(S, P, opt.bypass);
+    insertBypass(S, P, opt.bypass, opt.water);
     // [v9] R19: Bis zum Vorspülen BP-A gilt der Zulauf als gasgefüllt (Trockenblasen im Reinigungsrezept)
-    let primed = false;
+    // [v9] R20: ab der Ethanolphase sind die Wasserplätze MV-A4/MV-B3 gesperrt
+    let primed = false, wlock = false;
     for (const st of S) {
-      st.flags = Object.assign({}, st.flags || {}, { feedPrimed: primed });
+      if (st.id === "BP-B2" || /^S3/.test(st.group || "")) wlock = true;
+      st.flags = Object.assign({}, st.flags || {}, { feedPrimed: primed, waterLock: wlock });
       if (st.id === "BP-A") primed = true;
     }
     return S;
   }
 
   /** Vorspülen über den Bypass XV-BPa/b durch die NIR-Zelle (Identitätsprüfung), vor jedem neuen Medium. */
-  function insertBypass(S, P, all) {
+  function insertBypass(S, P, all, water) {
     const BP = ["XVBPa", "XVBPb", "XV403a", "XV403b"];
     const mk = (id, before, title, mv, pump, sink, p, T, flags, extra) => {
       const i = S.findIndex((s) => s.id === before);
@@ -397,7 +467,10 @@
         desc: `[v9] Pflichtschritt (Regel R19): Seit v9 bläst die Reinigung den Zulauf ab M-201 mit Stickstoff trocken. Das Startgemisch füllt deshalb zuerst Wärmeübertrager, Coriolis-Messer, Filter und Bypass und verdrängt das Gas über XV-BPa/b, den Sammler und die NIR-Zelle drucklos nach F1. Erst wenn FIC-201 eine stabile Dichte ohne Gasblasen meldet und die NIR-Zelle das Startgemisch erkennt, gibt R19 den Kammerzulauf XV-203a/b frei – sonst würden Gasblasen an die Filme gelangen.`,
         endpoint: "FIC-201: Dichte stabil (keine Blasen) · NIR: Startgemisch erkannt" });
     if (!all) return;
-    mk("BP-B1", "S1a", "Vorspülen Kanal B (DMSO) über Bypass", "MVB_DM", "P202", "XV411", P.stiff_p, 25, { pva: true });
+    if (water) {
+      mk("BP-B1", "UM0", "Vorspülen Kanal B (Wasser) über Bypass", "MVB_W", "P202", "XV411", P.stiff_p, 25, { pva: true });
+      mk("BP-A2", "W2-1", "Vorspülen Kanal A (DMSO) über Bypass", "MVA_DM", "P201", "XV411", 2, 25, { pva: true });
+    } else mk("BP-B1", "S1a", "Vorspülen Kanal B (DMSO) über Bypass", "MVB_DM", "P202", "XV411", P.stiff_p, 25, { pva: true });
     mk("BP-B2", "S3", "Vorspülen Kanal B (Ethanol) über Bypass", "MVB_ET", "P202", "XV412", 2, 25, {});
   }
 
@@ -409,11 +482,11 @@
     const OUT_UP = ["XVTAUS", "XV403a", "XV403b", "XV408"];
     const N2_TOP = ["XVN2", "XVF201", ...FEED, "XVTIN", "XVBAUS", "XV403a", "XV403b", "XV408"];
     step({
-      id: "R0", group: "Reinigung · Vorbereitung", title: "Kammer leer schließen, DI-Wasser ankuppeln", dur: 10,
-      desc: "Kassette ohne Filme (bzw. mit Zeugenplatten) einsetzen, Deckel schließen. DI-Wasser-Kupplung mit Systemtrenner anschließen. Schlüsselschalter „Reinigung“ setzen: Damit sind XV-408 (drucklos ablassen), die Stickstoff-Ventile XV-N2/XV-N2b und die Filterumgehung XV-F201 freigegeben (Regel R18).",
+      id: "R0", group: "Reinigung · Vorbereitung", title: "Kammer leer schließen, Wassertank prüfen", dur: 10,
+      desc: "Kassette ohne Filme (bzw. mit Zeugenplatten) einsetzen, Deckel schließen. Wassertank auf Füllstand prüfen (Waage WI-4). Schlüsselschalter „Reinigung“ setzen: Damit sind XV-408 (drucklos ablassen), die Stickstoff-Ventile XV-N2/XV-N2b und die Filterumgehung XV-F201 freigegeben (Regel R18).",
       open: [], regs: {}, pumps: {},
       chamber: { p: 0, T: 25 }, temper: { set: 25, mode: "halten", A: "oben", B: "oben" },
-      endpoint: "Schlüsselschalter Reinigung, Kupplung dicht",
+      endpoint: "Schlüsselschalter Reinigung, Wassertank ≥ 15 L",
     });
     step({
       id: "R1", group: "Reinigung · DI-Wasser", title: "DI-Wasser von unten einfluten und spülen", dur: r1(((1 + P.cl_vk_di) * VK) / q),
@@ -437,7 +510,7 @@
     });
     step({
       id: "R3", group: "Reinigung · Stickstoff", title: "Mit Stickstoff von oben entleeren", dur: P.cl_n2,
-      desc: "DI-Wasser-Kupplung abkuppeln. [v9] Stickstoff über Druckminderer (≤ 0,5 bar), XV-N2 und CV-N2 direkt hinter M-201 in den Zulauf: Er schiebt das Wasser aus HX-201 und FIC-201 und läuft über die Filterumgehung XV-F201 (die nasse 0,2-µm-Membran lässt bei 0,5 bar kein Gas durch), XV-203a/b und XV-T-ein zur Lanze N2. Der Stickstoff drückt das Wasser nach unten über B2, den Sammler, PCV-402 (offen) und XV-408 drucklos in F1. Kammerdruck bleibt ≤ 0,1 bar.",
+      desc: "[v9] Stickstoff über Druckminderer (≤ 0,5 bar), XV-N2 und CV-N2 direkt hinter M-201 in den Zulauf: Er schiebt das Wasser aus HX-201 und FIC-201 und läuft über die Filterumgehung XV-F201 (die nasse 0,2-µm-Membran lässt bei 0,5 bar kein Gas durch), XV-203a/b und XV-T-ein zur Lanze N2. Der Stickstoff drückt das Wasser nach unten über B2, den Sammler, PCV-402 (offen) und XV-408 drucklos in F1. Kammerdruck bleibt ≤ 0,1 bar.",
       open: N2_TOP.concat(["XV411"]), regs: { PCV402: "offen" }, pumps: {},
       chamber: { to: "n2", dir: "down", p: 0.05, T: [P.cl_T, 30], front: 0.6, bt: [0.55, 0.8] },
       temper: { set: 30, mode: "kühlen", A: "oben", B: "oben" },

@@ -8,16 +8,17 @@
 
   CPD.info = {
     // ---------------- Lösemittelversorgung ----------------
-    T_ST: "Vorrat für das Startgemisch Wasser/DMSO 50/50, in dem die Filme zu Beginn liegen. Ab v8 wird damit in S0 die Kammer von unten geflutet (≈ 7–8 L je Charge). Steht auf einer Tankwaage, die das Mischungsverhältnis mitregelt. Entnahme über Kanal A (Bodenentnahme).",
+    T_ST: "Vorrat für das Startgemisch aus 60 % DMSO und 40 % Wasser, in dem die Filme zu Beginn liegen. Ab v8 wird damit in S0 die Kammer von unten geflutet (≈ 7–8 L je Charge). Steht auf einer Tankwaage, die das Mischungsverhältnis mitregelt. Entnahme über Kanal A (Bodenentnahme).",
     T_DM: "DMSO-Vorrat für den Austausch Startgemisch → DMSO und die PVA-Spülung. DMSO erstarrt bei 18,5 °C; deshalb Heizmatte am Tank (25 °C, Begrenzer 40 °C) und Begleitheizung der Leitungen. Regel R2 hält das System ≥ 23 °C, solange DMSO darin ist. Entnahme über Kanal A und über Tauchrohr für Kanal B.",
     T_ET: "Vorrat an wasserfreiem Ethanol für S3/S4 und als Zwischenmedium vor dem CO₂. Edelstahl 1.4404, geerdet, mit Stickstoff überlagert. Die Waage ist eigensicher (Ex-i), weil Ethanol eine Ex-Zone erzeugt.",
-    T_DI: "Anschluss für DI-Wasser über eine abnehmbare Kupplung mit Systemtrenner (DIN EN 1717) und 0,2-µm-Filter. Nur im Reinigungsrezept angekuppelt – im Produktionslauf abgekuppelt, damit kein Wasser in den Abzweig gelangt und das Restwasserbudget belastet.",
+    T_DI: "[v9] Wassertank 20 L (Edelstahl, N₂-überlagert) mit entgastem DI-Wasser – ersetzt den abnehmbaren DI-Anschluss. Wasser dient jetzt als Prozessmedium (Variante Startgemisch → Wasser → DMSO) und für die Reinigung. Entnahme über Kanal A (MV-A4, Bodenentnahme) und Kanal B (MV-B3, Tauchrohr). Ab der Ethanolphase sind beide Wasserplätze gesperrt (Regel R20), damit kein Wasser das Restwasserbudget belastet. Entgasen ist wichtig: Gelöste Luft perlt bei Druck- und Temperaturwechseln aus.",
     MVA_ST: "Platz „Startgemisch“ im Medienwahl-Ventilblock A (Membranventil PTFE, stromlos zu, saugseitig vor Pumpe A). Pro Kanal ist immer nur ein Platz offen; das legt fest, welches Medium Pumpe A fördert.",
     MVA_DM: "Platz „DMSO“ im Medienwahl-Ventilblock A (Membranventil, stromlos zu). Pumpe A fördert damit DMSO, z. B. in S2 (PVA-Spülung) und in S3 als DMSO-Anteil der Stufen.",
     MVA_ET: "Platz „Ethanol“ im Medienwahl-Ventilblock A (Membranventil, stromlos zu). Reserve bzw. für Rezeptvarianten, in denen Kanal A Ethanol fördert.",
-    MVA_DI: "Platz „DI-Wasser“ im Medienwahl-Ventilblock A. Nur im Reinigungsrezept freigegeben. Seit v7 hat MV-A keinen Stickstoff-Platz mehr: Gas würde die Mikrozahnringpumpe trocken laufen lassen.",
+    MVA_DI: "Platz „Wasser“ im Medienwahl-Ventilblock A (Membranventil, stromlos zu). Für die Reinigung (R1/R2) und als Prozessmedium. Ab der Ethanolphase gesperrt (R20). Seit v7 hat MV-A keinen Stickstoff-Platz mehr: Gas würde die Mikrozahnringpumpe trocken laufen lassen.",
     MVB_DM: "Platz „DMSO“ im Medienwahl-Ventilblock B (Membranventil, stromlos zu). Kanal B entnimmt über ein Tauchrohr von oben, damit die Saugleitungen der beiden Kanäle getrennt bleiben.",
     MVB_ET: "Platz „Ethanol“ im Medienwahl-Ventilblock B (Membranventil, stromlos zu). Kanal B liefert in S3/S4 das Ethanol; die Mischung mit Kanal A ergibt die Stufen 30/60/100 %.",
+    MVB_W: "[v9] Platz „Wasser“ im Medienwahl-Ventilblock B (Membranventil, stromlos zu, Tauchrohr). Erlaubt den gleitenden Übergang Startgemisch (Kanal A) → Wasser (Kanal B) und danach Wasser (Kanal B) → DMSO (Kanal A) – ohne dritte Pumpe, weil jeder Übergang nur zwei Medien auf verschiedenen Kanälen braucht. Ab der Ethanolphase gesperrt (R20).",
     P201: "Dosierpumpe Kanal A: Mikrozahnringpumpe in Ex-Ausführung mit Saugsieb 40 µm, Membran-Pulsationsdämpfer (PTFE), Kapillardrossel und Rückschlagventil direkt am Mischer. Fördert pulsationsarm, weil Druckstöße auf die freitragenden Filme wirken.",
     P202: "Dosierpumpe Kanal B, Aufbau wie Kanal A. Das Verhältnis der Förderraten A/B ergibt die Zusammensetzung des Gemischs (z. B. 0,6/0,4 → 70 % DMSO), geregelt über die Tankwaagen.",
     M201: "Statischer Mischer mit 24 Elementen: mischt die Ströme der Kanäle A und B, bevor sie in die Kammer gehen. Ungemischte Schlieren würden in der Kammer Dichteunterschiede und damit Gegentaktkräfte auf die Filme erzeugen.",
@@ -154,6 +155,7 @@
     S_WI1: "Tankwaage Startgemisch: misst die Entnahme; die Waagen regeln das Mischungsverhältnis der Kanäle und überwachen die Füllstände (Regel R12).",
     S_WI2: "Tankwaage DMSO: misst die Entnahme aus dem DMSO-Tank. Aus der Gewichtsabnahme pro Zeit regelt die SPS das Förderverhältnis der Kanäle und damit die DMSO-Konzentration; zudem Warnung bei niedrigem Füllstand (Regel R12).",
     S_WI3: "Tankwaage Ethanol, eigensicher (Ex-i), weil der Ethanoltank in der Ex-Zone steht.",
+    S_WI4: "[v9] Tankwaage Wassertank: misst die Entnahme und regelt mit den anderen Waagen das Mischungsverhältnis der Kanäle; Warnung bei niedrigem Füllstand vor der Reinigung.",
     S_WF1: "Plattformwaage unter F1: erfasst die Abfallmenge und meldet, wann der Behälter voll ist.",
     S_WF23: "Plattformwaage unter F23 (eigensicher): erfasst die brennbare Abfallmenge.",
     S_LS1: "Leckagesensor in der Stahl-Auffangwanne von F1: Flüssigkeit in der Wanne → Alarm und Halten.",

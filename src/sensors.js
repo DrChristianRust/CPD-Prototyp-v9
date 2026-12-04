@@ -40,6 +40,7 @@
     { id: "S_WI1", code: "WI", tag: "WI-1", x: 96, y: 156, tap: null, name: "Tankwaage Startgemisch", val: (st) => (tankDraw(st, ["MVA_ST"]) ? "Entnahme läuft" : "Ruhe") },
     { id: "S_WI2", code: "WI", tag: "WI-2", x: 191, y: 156, tap: null, name: "Tankwaage DMSO", val: (st) => (tankDraw(st, ["MVA_DM", "MVB_DM"]) ? "Entnahme läuft" : "Ruhe") },
     { id: "S_WI3", code: "WI", tag: "WI-3", x: 286, y: 156, tap: null, name: "Tankwaage Ethanol (eigensicher, Ex-i)", val: (st) => (tankDraw(st, ["MVA_ET", "MVB_ET"]) ? "Entnahme läuft" : "Ruhe") },
+    { id: "S_WI4", code: "WI", tag: "WI-4", x: 381, y: 156, tap: null, name: "[v9] Tankwaage Wasser", val: (st) => (tankDraw(st, ["MVA_DI", "MVB_W"]) ? "Entnahme läuft" : "Ruhe") },
     { id: "S_WF1", code: "WI", tag: "WI-F1", x: 1150, y: 120, tap: [1160, 103], name: "Plattformwaage Abfall F1", val: (st) => (flowing(st, "XV411", "F1") ? "Zulauf – Gewicht steigt" : "Ruhe") },
     { id: "S_LS1", code: "LS", tag: "LS-F1", x: 1200, y: 120, tap: [1190, 103], name: "Leckagesensor Auffangwanne F1", val: () => "trocken" },
     { id: "S_WF23", code: "WI", tag: "WI-F23", x: 1425, y: 120, tap: [1435, 103], name: "Plattformwaage Abfall F23 (eigensicher)", val: (st) => (flowing(st, "XV412", "F23") || flowing(st, "MK_F23", "F23") ? "Zulauf – Gewicht steigt" : "Ruhe") },

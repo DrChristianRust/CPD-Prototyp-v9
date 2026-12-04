@@ -12,7 +12,7 @@
   const state = {
     t: 0, playing: false, speed: 10, mode: "auto", hold: false,
     overrides: { valves: {}, pumps: {} }, last: null,
-    P: CPD.paramDefaults(), fault: null, faultSel: {}, kind: "standard", bypass: true,
+    P: CPD.paramDefaults(), fault: null, faultSel: {}, kind: "standard", bypass: true, water: false,
   };
   let recipe, memo, starts, TOTAL, memory;
 
@@ -20,7 +20,7 @@
   function rebuild(keepId) {
     const curId = keepId || (recipe ? recipe[currentIndex()].id : null);
     const curS = recipe ? stepProgress() : 0;
-    recipe = CPD.buildRecipe(state.P, { kind: state.kind, bypass: state.bypass });
+    recipe = CPD.buildRecipe(state.P, { kind: state.kind, bypass: state.bypass, water: state.water });
     memo = engine.buildMemo(recipe);
     starts = [];
     let acc = 0;
@@ -116,12 +116,19 @@
     state.kind = e.target.value;
     $("#bpwrap").classList.toggle("off", state.kind === "clean");
     $("#bypass").disabled = state.kind === "clean";
+    $("#wwrap").classList.toggle("off", state.kind === "clean");
+    $("#water").disabled = state.kind === "clean";
     state.playing = false; clearFault(); resetManual();
     rebuild(recipe[0].id === "R0" ? "S0a" : "R0");
     state.t = 0; updateButtons(); tick();
   });
   $("#bypass").addEventListener("change", (e) => {
     state.bypass = e.target.checked;
+    clearFault();
+    rebuild(); tick();
+  });
+  $("#water").addEventListener("change", (e) => {
+    state.water = e.target.checked;
     clearFault();
     rebuild(); tick();
   });
