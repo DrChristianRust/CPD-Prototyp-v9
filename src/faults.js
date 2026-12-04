@@ -5,7 +5,7 @@
  *   SF-ND (> 4 bar bei offener Trennstelle), PSH-001 105 bar → Halten,
  *   PSV-001 115 bar → Abblasen, BD-001 125 bar → Bersten, TSH-001 55 °C,
  *   TSH-401 60 °C, CO₂-Gaswarnanlage 0,5 / 1,0 Vol.-%, R15 Blasenverriegelung,
- *   Kraftgrenze der Spritzenpumpe ≈ 76 bar.
+ *   [v9] Spritzenpumpe HP1-S100: Druckabschaltung PT-301 bei 65 bar, PSH-001 schaltet sie stromlos.
  * Raten und Nachläufe sind Annahmen zur Veranschaulichung, keine Auslegung.
  */
 (function (root) {
@@ -74,10 +74,17 @@
     },
     {
       id: "syringe", name: "Spritzenpumpe stoppt nicht beim Zieldruck",
-      desc: "Die Regelung schaltet P-301 beim Vorspannen nicht ab. Die Pumpe drückt weiter, bis ihre Kraft mit der 20-mL-Spritze bei ≈ 76 bar nicht mehr reicht. PSH-001 (105 bar) wird nicht erreicht – die Spritzenpumpe begrenzt den Druck selbst.",
+      desc: "Die SPS schaltet P-301 beim Vorspannen nicht ab. Die HP1 mit 100-mL-Zylinder schafft bis 133 bar – mehr als PSV-001. Ihr eigener Drucksensor PT-301 schaltet sie bei 65 bar ab.",
       ok: (st) => !!(st.pumps.P301 && st.pumps.P301.q > 0 && st.pumps.P301.mode !== "withdraw"),
-      start: "Druckregelung der Spritzenpumpe fällt aus: Pumpe fördert weiter, Druck steigt ≈ 2,5 bar/min.",
+      start: "Druckregelung der SPS fällt aus: Pumpe fördert weiter, Druck steigt ≈ 2,5 bar/min.",
       push: 2.5, faulty: ["P301"],
+    },
+    {
+      id: "syringe2", name: "Spritzenpumpe: auch die Druckabschaltung PT-301 versagt",
+      desc: "Doppelfehler: Weder die SPS noch die Druckabschaltung der Pumpe stoppen P-301. Der Druck steigt bis PSH-001 (105 bar); das Sicherheitsschaltgerät schaltet die Pumpe fest verdrahtet stromlos. PSV-001 (115 bar) wird nicht erreicht.",
+      ok: (st) => !!(st.pumps.P301 && st.pumps.P301.q > 0 && st.pumps.P301.mode !== "withdraw"),
+      start: "Druckregelung und Druckabschaltung PT-301 ausgefallen: Pumpe fördert weiter, Druck steigt ≈ 5 bar/min.",
+      push: 5, faulty: ["P301"],
     },
   ];
 
@@ -98,7 +105,7 @@
       if (x.halten) return;
       x.halten = true;
       log(t, "trip", `Sicherheitsschaltgerät: „Halten“ (${why}) – Trennstellen, CO₂-Zulauf und Stickstoff zu, Pumpen aus.`);
-      if (def.id !== "syringe") x.push = 0;
+      x.push = 0; // [v9] Halten schaltet auch P-301 stromlos
       if (def.heatOffFails) {
         log(t, "fault", "Fehler: Thermostat- und Trimmheizung schalten trotz „Halten“ nicht ab.");
       } else if (x.heat) {
@@ -131,10 +138,10 @@
         halt(tt, "SF-ND");
         log(tt, "info", "Dosierpumpen aus. Die Niederdruckseite (PS 6–10 bar) ist abgetrennt; PSV-402 (6 bar) wird nicht gebraucht.");
       }
-      if (def.id === "syringe" && !x.stall && x.p >= 76) {
+      if (def.id === "syringe" && !x.stall && x.p >= 65) {
         x.stall = true; x.push = 0;
-        log(tt, "trip", "Spritzenpumpe blockiert bei ≈ 76 bar: Die Antriebskraft reicht mit der 20-mL-Spritze nicht weiter. Der Druck steigt nicht mehr.");
-        log(tt, "info", "SPS meldet „Pumpe blockiert“ und schaltet P-301 ab. PSH-001 (105 bar) und PSV-001 (115 bar) werden nicht erreicht.");
+        log(tt, "trip", "Druckabschaltung PT-301 der Spritzenpumpe bei 65 bar: P-301 stoppt. Der Druck steigt nicht weiter.");
+        log(tt, "info", "SPS meldet „Spritzenpumpe Überdruck“. PSH-001 (105 bar) und PSV-001 (115 bar) werden nicht erreicht.");
       }
       if (!x.psh && x.p >= 105) {
         x.psh = true;
@@ -200,8 +207,8 @@
     const dTt = st.TM2 - st.T, dTb = st.TM1 - st.T;
     st.T = x.T; st.TM2 = x.T + dTt; st.TM1 = x.T + dTb;
     Object.assign(st.regs, def.regs || {});
-    if (def.id === "syringe" && (x.stall || x.halten)) st.pumps.P301 = { q: 0, unit: "mL/min" };
-    if (def.id === "syringe" && !x.stall) st.pumps.P301 = Object.assign({}, st.pumps.P301, { q: Math.max(1.4, (st.pumps.P301 || {}).q || 0) });
+    if (/^syringe/.test(def.id) && (x.stall || x.halten)) st.pumps.P301 = { q: 0, unit: "mL/min" };
+    if (/^syringe/.test(def.id) && !x.stall && !x.halten) st.pumps.P301 = Object.assign({}, st.pumps.P301, { q: Math.max(1.4, (st.pumps.P301 || {}).q || 0) });
     if (x.halten) {
       for (const id of CPD.engine.HOLD_CLOSE) st.valves[id] = false;
       for (const id of ["P201", "P202"]) if (st.pumps[id]) st.pumps[id] = Object.assign({}, st.pumps[id], { q: 0 });

@@ -2,7 +2,7 @@
  * Standardrezept (6 Plätze) nach Planungsstand v7 + v8, berechnet aus
  * einstellbaren Prozessparametern (CPD.PARAMS).
  * v8: S0 = Filme trocken (PVA intakt) einsetzen und Startgemisch von unten einfluten;
- *     S5 = Vorspannen mit Spritzenpumpe P-301 in zwei Hüben mit Nachfüllen.
+ *     S5 = Vorspannen mit Spritzenpumpe P-301 (v9: Chemyx HP1, 100-mL-Zylinder, ein Hub).
  *
  * Mengen: Dosierpumpen in L/min, P-301 in mL/min, CO₂ in kg/min, Dauer in min.
  * Alle Zahlen sind Richtwerte aus der Planung, nicht validiert.
@@ -16,6 +16,7 @@
   const Q_RISE = 1.48; // L/min je mm/s Steiggeschwindigkeit in der leeren Kammer (196 × 126 mm)
   const RHO_CO2 = 0.86; // kg/L flüssiges CO₂ bei ≈ 12 °C, 52 bar
   const ML_PER_BAR = 0.8; // Nachgiebigkeit der gefüllten Kammer, mL/bar (≈ 40 mL für 2 → 52 bar)
+  const SYR_ML = 100.4; // [v9] Zylinder Chemyx HP1-S100
 
   /** Einstellbare Parameter. steps = Schritte, in denen der Parameter angezeigt wird. */
   const PARAMS = [
@@ -34,9 +35,9 @@
     { id: "cool", steps: ["S2e", "S4b"], label: "Kühlrate", unit: "K/min", min: 0.1, max: 0.5, step: 0.05, def: 0.25 },
     { id: "vk_s3", steps: ["S3"], label: "Austauschvolumen DMSO → Ethanol", unit: "V_K", min: 2, max: 8, step: 0.5, def: 4 },
     { id: "vk_s4a", steps: ["S4a"], label: "Spülvolumen Ethanol", unit: "V_K", min: 1, max: 4, step: 0.5, def: 2 },
-    { id: "T_co2", steps: ["S4b", "S4c", "S5a", "S5c", "S6a", "S6b", "S6c"], label: "Temperatur für flüssiges CO₂", unit: "°C", min: 8, max: 15, step: 0.5, def: 12, hint: "R7: Vorspanndruck ≥ Sättigungsdruck + 3 bar" },
-    { id: "p301_q", steps: ["S5a", "S5c"], label: "Förderrate Spritzenpumpe", unit: "mL/min", min: 0.5, max: 3, step: 0.1, def: 1.4 },
-    { id: "p_pre", steps: ["S5c", "S6a", "S6b", "S6c"], label: "Vorspanndruck", unit: "bar", min: 48, max: 60, step: 0.5, def: 52 },
+    { id: "T_co2", steps: ["S4b", "S4c", "S5a", "S6a", "S6b", "S6c"], label: "Temperatur für flüssiges CO₂", unit: "°C", min: 8, max: 15, step: 0.5, def: 12, hint: "R7: Vorspanndruck ≥ Sättigungsdruck + 3 bar" },
+    { id: "p301_q", steps: ["S5a"], label: "Förderrate Spritzenpumpe", unit: "mL/min", min: 0.5, max: 5, step: 0.1, def: 1.4 },
+    { id: "p_pre", steps: ["S5a", "S6a", "S6b", "S6c"], label: "Vorspanndruck", unit: "bar", min: 48, max: 60, step: 0.5, def: 52 },
     { id: "co2_n", steps: ["S6b"], label: "Anzahl CO₂-Austauschzyklen", unit: "", min: 4, max: 20, step: 1, def: 12, hint: "je Zyklus ≈ 1 Kammervolumen verdrängen, dann halten" },
     { id: "co2_m", steps: ["S6b"], label: "CO₂-Massenstrom beim Verdrängen", unit: "kg/min", min: 0.2, max: 0.6, step: 0.02, def: 0.48 },
     { id: "co2_hold", steps: ["S6b"], label: "Haltezeit je Zyklus", unit: "min", min: 0, max: 15, step: 1, def: 3 },
@@ -293,41 +294,18 @@
       endpoint: "Wasser ≤ 0,03 %, DMSO ≤ 0,05 %",
       expect: { inlet: "PN2", sink: "F23" },
     });
-    // S5: Spritze 20 mL, Nachgiebigkeit ML_PER_BAR
-    const p1 = Math.min(P.p_pre, 2 + 20 / ML_PER_BAR);
-    const v2 = Math.max(0, (P.p_pre - p1) * ML_PER_BAR);
-    const t5a = 20 / P.p301_q;
+    // S5 [v9]: Chemyx HP1 mit 100-mL-Zylinder (HP1-S100) – Vorspannen in einem Hub
+    const v5 = (P.p_pre - 2) * ML_PER_BAR;
+    const t5 = v5 / P.p301_q;
+    const d5 = r1(t5 + 10);
+    const f5 = t5 / d5;
     step({
-      id: "S5a", group: "S5 Vorspannen", title: `Spritzenpumpe Hub 1: 2 → ${fmt(p1, 0)} bar`, dur: r1(t5a),
-      desc: `[v8] Alle Auslässe zu, XV-404 (Gasdämpfer) zu, PCV-402 zu. Die Spritzenpumpe P-301 drückt ${fmt(P.p301_q)} mL/min wasserfreies Ethanol pulsationsfrei über XV-T-ein in die volle Kammer.`,
-      open: ["XVTIN"], close: ["XV404"], regs: { PCV402: "zu" },
-      pumps: { P301: { q: P.p301_q, unit: "mL/min" } },
-      syringe: [1, 0],
-      chamber: { to: "etoh", dir: "none", p: [2, p1], T: P.T_co2 },
-      temper: { set: P.T_co2 - 0.2, mode: "halten", A: "oben", B: "oben" },
-      endpoint: "Spritze leer (20 mL)",
-      expect: { inlet: "PN2", sink: null },
-    });
-    step({
-      id: "S5b", group: "S5 Vorspannen", title: "Spritze nachfüllen", dur: 6,
-      desc: `[v8] XV-T-ein schließt (Kammer hält ${fmt(p1, 0)} bar), XV-301 öffnet, die Pumpe zieht 20 mL aus der Ethanolflasche nach. Danach Spritze auf Kammerdruck bringen, erst dann XV-T-ein wieder öffnen (Δp ≤ 0,1 bar).`,
-      open: ["XV301"], close: ["XV404"], regs: { PCV402: "zu" },
-      pumps: { P301: { q: 4, mode: "withdraw", unit: "mL/min" } },
-      syringe: [0, 1],
-      chamber: { to: "etoh", dir: "none", p: p1, T: P.T_co2 },
-      temper: { set: P.T_co2 - 0.2, mode: "halten", A: "oben", B: "oben" },
-      endpoint: "Spritze voll",
-    });
-    const t5c = v2 / P.p301_q;
-    const d5c = r1(t5c + 10);
-    const f5 = t5c / d5c;
-    step({
-      id: "S5c", group: "S5 Vorspannen", title: `Hub 2: ${fmt(p1, 0)} → ${fmt(P.p_pre, 0)} bar + Dichtheitsprüfung`, dur: d5c,
-      desc: `[v8] Zweiter Hub (${fmt(v2, 0)} mL) bis ${fmt(P.p_pre)} bar. Danach 10 min Dichtheitsprüfung und Steifigkeitstest (dp/dV direkt aus der Kolbenstellung).`,
+      id: "S5a", group: "S5 Vorspannen", title: `Vorspannen in einem Hub: 2 → ${fmt(P.p_pre, 0)} bar + Dichtheitsprüfung`, dur: d5,
+      desc: `[v9] Alle Auslässe zu, XV-404 (Gasdämpfer) zu, PCV-402 zu. Die Spritzenpumpe P-301 (Chemyx HP1, Zylinder 100 mL) drückt ${fmt(P.p301_q)} mL/min wasserfreies Ethanol pulsationsfrei über XV-T-ein in die volle Kammer – ${fmt(v5, 0)} mL in einem Hub, ohne Nachfüllen. Danach 10 min Dichtheitsprüfung und Steifigkeitstest (dp/dV aus der Kolbenstellung). Die Pumpe schaltet über ihren Drucksensor PT-301 bei 65 bar ab; PSH-001 (105 bar) schaltet sie zusätzlich fest verdrahtet stromlos.`,
       open: ["XVTIN"], close: ["XV404"], regs: { PCV402: "zu" },
       pumps: { P301: { q: { steps: [[0, P.p301_q], [f5, 0]] }, unit: "mL/min" } },
-      syringe: [[0, 1], [f5, 1 - v2 / 20], [1, 1 - v2 / 20]],
-      chamber: { to: "etoh", dir: "none", p: [[0, p1], [f5, P.p_pre], [1, P.p_pre]], T: P.T_co2 },
+      syringe: [[0, 1], [f5, 1 - v5 / SYR_ML], [1, 1 - v5 / SYR_ML]],
+      chamber: { to: "etoh", dir: "none", p: [[0, 2], [f5, P.p_pre], [1, P.p_pre]], T: P.T_co2 },
       temper: { set: P.T_co2 - 0.2, mode: "halten", A: "oben", B: "oben" },
       endpoint: `${fmt(P.p_pre)} ± 0,2 bar, Druckabfall ≤ 0,2 bar in 10 min`,
       expect: { inlet: "PN2", sink: null, s: f5 / 2 },
@@ -403,6 +381,16 @@
       temper: { set: [P.T_sc - 5, 37], mode: "kühlen", A: "oben", B: "oben" },
       flags: { films: "trocken (überkritisch getrocknet)" },
       endpoint: "Freigabe Schlüsseltransfer",
+    });
+    step({
+      id: "S9b", group: "S9 Abschluss", title: "Spritzenpumpe nachfüllen", dur: r1(v5 / 10 + 2),
+      desc: `[v9] XV-T-ein ist zu. Die Spritze wird drucklos, XV-301 öffnet, P-301 zieht mit 10 mL/min ${fmt(v5, 0)} mL wasserfreies Ethanol aus der 1-L-Flasche nach (CV-301). Damit ist der Zylinder für den nächsten Lauf voll; die Flasche reicht für ≈ 20 Läufe.`,
+      open: ["XV301"], regs: {}, pumps: { P301: { q: 10, mode: "withdraw", unit: "mL/min" } },
+      syringe: [1 - v5 / SYR_ML, 1],
+      chamber: { to: "air", dir: "none", p: 0, T: 38 },
+      temper: { set: 30, mode: "kühlen", A: "oben", B: "oben" },
+      flags: { films: "trocken (überkritisch getrocknet)" },
+      endpoint: "Zylinder voll (100 mL)",
     });
     if (opt.water) waterize(S, P, qGap);
     insertBypass(S, P, opt.bypass, opt.water);

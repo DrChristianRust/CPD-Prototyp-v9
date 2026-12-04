@@ -208,8 +208,8 @@
     const ps = md.psatCO2(st.T);
     chk("R7", "R7: flüssiges CO₂ ≥ 3 bar über Sättigungsdruck", !(co2In && ps !== null && p < ps + 3), !!co2In);
     const p301 = st.pumps.P301;
-    chk("P-301", "Spritzenpumpe: Kammerdruck ≤ 76 bar (Kraftgrenze mit 20-mL-Spritze)",
-      !(p301 && p301.q > 0 && p > 76), !!(p301 && p301.q > 0));
+    chk("P-301", "Spritzenpumpe HP1: Förderung nur bis 65 bar (Druckabschaltung PT-301; der Zylinder schafft bis 133 bar)",
+      !(p301 && p301.q > 0 && p301.mode !== "withdraw" && p > 65), !!(p301 && p301.q > 0));
     chk("PSH-001", "Druckschalter PSH-001: Kammerdruck ≤ 105 bar", p <= 105, true);
     return L;
   }

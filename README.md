@@ -73,7 +73,8 @@ Schutzeinrichtung wann greift:
 | CO₂-Leck im Raum | Gaswarnanlage 0,5 / 1,0 Vol.-% → Raumventil und XV-102 zu |
 | Gasblase im CO₂-Zulauf | R15 (Coriolis-Dichte < 0,83 g/cm³) → XV-B-ein zu |
 | Verdampfer überhitzt | TSH-401 60 °C → E-401 aus, XV-406 zu |
-| Spritzenpumpe stoppt nicht | Kraftgrenze ≈ 76 bar mit 20-mL-Spritze, PSH-001 wird nicht erreicht |
+| Spritzenpumpe stoppt nicht | Druckabschaltung PT-301 der Pumpe bei 65 bar, PSH-001 wird nicht erreicht |
+| Spritzenpumpe: auch PT-301 versagt | PSH-001 (105 bar) schaltet die Pumpe stromlos, PSV-001 bleibt zu |
 
 Raten und Nachläufe der Fehlerdynamik sind Annahmen zur Veranschaulichung.
 
@@ -113,10 +114,20 @@ R&I v7 mit den Änderungen aus v8 und v9.
   verschiedenen Kanälen.
 - Neue Regel **R20**: Wasserplätze ab der reinen Ethanolphase gesperrt (S3, in der Variante ohne DMSO ab S4).
 
+**v9 – Spritzenpumpe:**
+
+- P-301 ist jetzt eine **Chemyx HP1** (1 t Schubkraft) mit Edelstahlzylinder
+  **HP1-S100** (100,4 mL, bis 133 bar). Vorspannen braucht ≈ 40 mL (52 bar) bzw.
+  ≈ 46 mL (60 bar) → **S5 in einem Hub**, ohne Nachfüllen. Nachgefüllt wird nach
+  dem Lauf (S9b).
+- Weil der Zylinder mehr Druck schafft als PSV-001, schaltet der Pumpen-Drucksensor
+  **PT-301** bei 65 bar ab; PSH-001 (105 bar) schaltet die Pumpe zusätzlich fest
+  verdrahtet stromlos.
+
 **v8:**
 
-- **Spritzenpumpe P-301** (Chemyx Fusion 6000-X, 20-mL-Edelstahlspritze) statt
-  HPLC-Pumpe. S5 läuft in zwei Hüben mit Nachfüllen über XV-301 bei geschlossenem
+- **Spritzenpumpe P-301** (v8: Chemyx Fusion 6000-X, 20-mL-Edelstahlspritze; ab v9
+  HP1 mit 100-mL-Zylinder) statt HPLC-Pumpe. In v8 lief S5 in zwei Hüben mit Nachfüllen über XV-301 bei geschlossenem
   XV-T-ein. Der Notfall-Rückweg mit Ethanol entfällt.
 - **S0 Trockenbeladung und Fluten:** Filme trocken (PVA intakt) einsetzen, Deckel
   schließen, Startgemisch langsam von unten einfluten. Die verdrängte Luft geht

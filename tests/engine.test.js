@@ -72,14 +72,14 @@ test("S0b: verdrängte Luft geht über den Ablass-Bypass nach F1", () => {
 });
 
 test("SF-ND sperrt XV-203a bei 52 bar im Handbetrieb", () => {
-  const i = recipe.findIndex((s) => s.id === "S5c");
+  const i = recipe.findIndex((s) => s.id === "S5a");
   const st = engine.evaluate(recipe, i, 1, memo);
   assert.ok(engine.openBlocked("XV203a", st));
   assert.equal(engine.openBlocked("HV401", st), null);
 });
 
-test("S5b: Spritzenpumpe saugt aus der Ethanolflasche", () => {
-  const i = recipe.findIndex((s) => s.id === "S5b");
+test("[v9] S9b: Spritzenpumpe saugt nach dem Lauf aus der Ethanolflasche", () => {
+  const i = recipe.findIndex((s) => s.id === "S9b");
   const st = engine.evaluate(recipe, i, 0.5, memo);
   const k = plant.pipes.findIndex((p) => p.from === "CV301" && p.to === "P301");
   assert.ok(st.flow.pipes[k] && st.flow.pipes[k].flowing);
@@ -163,10 +163,26 @@ test("Niederdruckseite: SF-ND schließt die Trennstellen über 4 bar", () => {
   assert.ok(st.interlocks.filter((x) => x.id === "SF-ND")[0].ok);
 });
 
-test("Spritzenpumpe blockiert bei ≈ 76 bar, PSH-001 wird nicht erreicht", () => {
-  const st = runFault("S5c", 0.1, "syringe", 30);
-  assert.ok(st.p > 75 && st.p < 77, `p=${st.p}`);
+test("[v9] Spritzenpumpe: PT-301 stoppt bei 65 bar, PSH-001 wird nicht erreicht", () => {
+  const st = runFault("S5a", 0.1, "syringe", 30);
+  assert.ok(st.p > 64.5 && st.p < 66, `p=${st.p}`);
   assert.doesNotMatch(evText(st), /PSH-001: Kammerdruck/);
+});
+
+test("[v9] Doppelfehler Spritzenpumpe: PSH-001 schaltet stromlos, PSV-001 bleibt zu", () => {
+  const st = runFault("S5a", 0.1, "syringe2", 30);
+  assert.match(evText(st), /PSH-001/);
+  assert.ok(st.p >= 104.5 && st.p < 110, `p=${st.p}`);
+  assert.doesNotMatch(evText(st), /PSV-001 öffnet/);
+});
+
+test("[v9] S5 in einem Hub: ≈ 40 mL bei 52 bar, passt in den 100-mL-Zylinder", () => {
+  assert.ok(!recipe.some((s) => s.id === "S5b" || s.id === "S5c"));
+  const s5 = recipe.find((s) => s.id === "S5a");
+  const end = s5.syringe[1][1];
+  assert.ok(Math.abs((1 - end) * 100.4 - 40) < 0.5, String(end));
+  const max = CPD.buildRecipe({ p_pre: 60 }).find((s) => s.id === "S5a").syringe[1][1];
+  assert.ok(max > 0.5, "bei 60 bar bleibt mehr als die Hälfte Reserve");
 });
 
 test("Gasalarm schließt Raumventil, R15 schließt XV-B-ein, TSH-401 schließt XV-406", () => {

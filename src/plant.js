@@ -72,10 +72,10 @@
   add({ id: "J_N", type: "junction", x: 460, y: 640 });
 
   // ---------------- P-301 Spritzenpumpe (v8) ----------------
-  add({ id: "B_ET", type: "tank", role: "source", medium: "etoh", x: 440, y: 55, w: 54, h: 44, tag: "1 L", short: "Ethanol", name: "Vorlageflasche Ethanol wasserfrei 1 L" });
+  add({ id: "B_ET", type: "tank", role: "source", medium: "etoh", x: 440, y: 55, w: 54, h: 44, tag: "1 L", short: "Ethanol", name: "Vorlageflasche Ethanol wasserfrei 1 L (≈ 20 Läufe)" });
   add({ id: "XV301", type: "valve", x: 440, y: 120, tag: "XV-301", short: "Nachfüllen", name: "Nachfüllventil Spritzenpumpe (stromlos zu, nur bei geschlossenem XV-T-ein)", lp: "r" });
   add({ id: "CV301", type: "cv", x: 440, y: 155, tag: "CV-301", short: "", name: "Rückschlagventil Saugseite Spritzenpumpe", lp: "none" });
-  add({ id: "P301", type: "syringe", x: 500, y: 155, tag: "P-301", short: "[v8] Spritzenpumpe", name: "Vorspannpumpe: Spritzenpumpe Chemyx Fusion 6000-X, 20-mL-Edelstahlspritze (max. ≈ 76 bar)", lp: "b" });
+  add({ id: "P301", type: "syringe", x: 500, y: 155, tag: "P-301", short: "[v9] HP1 100 mL", name: "[v9] Vorspannpumpe: Chemyx HP1 (1 t Schubkraft) mit Edelstahlzylinder HP1-S100, 100,4 mL, bis 133 bar, Druckabschaltung PT-301 bei 65 bar", lp: "b" });
   add({ id: "CV302", type: "cv", x: 545, y: 190, tag: "CV-302", short: "", name: "Rückschlagventil Druckseite Spritzenpumpe", lp: "none" });
 
   // ---------------- CO2 ----------------

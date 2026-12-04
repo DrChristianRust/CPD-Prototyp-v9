@@ -356,7 +356,7 @@
       ["Gemisch FIC-201", `${num(q201 + q202, 2)} L/min`],
       ["CO₂ FIC-101", `${num(st.co2q || 0, 2)} kg/min`],
       ["Spritzenpumpe P-301", p301 && p301.q > 0 ? `${num(p301.q, 1)} mL/min (${p301.mode === "withdraw" ? "saugt" : "fördert"})` : "aus"],
-      ["Füllung Spritze", st.syringe !== undefined ? `${Math.round(st.syringe * 20)} mL von 20 mL` : "–"],
+      ["Füllung Spritze", st.syringe !== undefined ? `${Math.round(st.syringe * 100.4)} mL von 100 mL` : "–"],
       ["Abscheider S-401", st.s401 !== undefined ? `${Math.round(st.s401 * 100)} % (Ethanol)` : "–"],
     ];
     if (fx && st.fault.def.gasRate) vals.push(["CO₂ in der Raumluft", `${num(fx.gas, 2)} Vol.-%`]);

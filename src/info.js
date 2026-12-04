@@ -44,10 +44,10 @@
     MK_N2a: "Verbinder: Stickstoff aus XV-N2b läuft zum Niederdruck-Auslass hinter XV-403b.",
     MK_N2b: "Verbinder: Hier speist XV-N2b Stickstoff hinter XV-403b in den Niederdruck-Flüssigpfad ein.",
     // ---------------- Spritzenpumpe ----------------
-    B_ET: "Vorlageflasche mit 1 L wasserfreiem Ethanol für die Spritzenpumpe. Getrennt vom 60-L-Tank, damit das Vorspannen mit garantiert trockenem Ethanol erfolgt.",
-    XV301: "[v8] Nachfüllventil der Spritzenpumpe (stromlos zu). Öffnet nur bei geschlossenem XV-T-ein: Die Kammer hält dann ihren Druck, während die Spritze aus der Flasche nachzieht.",
+    B_ET: "Vorlageflasche mit 1 L wasserfreiem Ethanol für die Spritzenpumpe. Getrennt vom 60-L-Tank, damit das Vorspannen mit garantiert trockenem Ethanol erfolgt. Reicht bei ≈ 40–46 mL je Lauf für etwa 20 Läufe.",
+    XV301: "Nachfüllventil der Spritzenpumpe (stromlos zu). [v9] Nachgefüllt wird nur noch nach dem Lauf (S9b): XV-T-ein ist zu, die Spritze drucklos, dann zieht P-301 aus der Flasche nach.",
     CV301: "[v8] Rückschlagventil Saugseite: Beim Fördern kann kein Ethanol in die Flasche zurück.",
-    P301: "[v8] Vorspannpumpe Chemyx Fusion 6000-X mit 20-mL-Edelstahlspritze (Spritze 130 bar). Fördert pulsationsfrei 0,1–2 mL/min und kennt das verdrängte Volumen aus der Kolbenstellung genau – ideal für den Steifigkeitstest (dp/dV). Mit 20 mL schafft der Antrieb nur ≈ 76 bar und bleibt damit von selbst unter PSV-001. S5 braucht zwei Hübe mit Nachfüllen. O-Ringe PTFE/FFKM statt Buna-N. Nicht ATEX – außerhalb der Ex-Zone.",
+    P301: "[v9] Vorspannpumpe Chemyx HP1 (1 t Schubkraft) mit Edelstahlzylinder HP1-S100: 100,4 mL, bis 133 bar. Das Vorspannen von 2 auf 52–60 bar braucht ≈ 40–46 mL (Kompressibilität von ≈ 6,5 L Ethanol, 0,8 mL/bar) – mit Reserve passt das in einen Hub, ohne Nachfüllen. Pulsationsfrei, das verdrängte Volumen ist aus der Kolbenstellung genau bekannt (Steifigkeitstest dp/dV). Weil der Zylinder mehr Druck schafft als PSV-001, schaltet der Pumpen-Drucksensor PT-301 bei 65 bar ab und PSH-001 (105 bar) schaltet die Pumpe zusätzlich fest verdrahtet stromlos. Dichtungen PTFE/FFKM für Ethanol anfragen. Nicht ATEX – außerhalb der Ex-Zone.",
     CV302: "[v8] Rückschlagventil Druckseite: Beim Nachfüllen kann kein Kammerinhalt in die Spritze zurückströmen.",
     // ---------------- CO2 ----------------
     CO2: "CO₂-Flaschenbündel bzw. Tank außerhalb des Labors (≈ 57 bar bei Raumtemperatur). Absperrung von außen bedienbar, damit im Alarmfall niemand den Raum betreten muss.",
@@ -147,6 +147,7 @@
     S_ZS: "Endschalter Deckel und Schlüsseltransfer: Ohne geschlossenen, verriegelten Deckel gibt es keinen Start und keine Förderung. Der Schlüssel kommt erst frei, wenn HV-001 entlüftet hat.",
     S_TT201: "Temperatur des Gemischs nach HX-201: Der Zulauf soll 0,2 K über Kammertemperatur liegen, damit er keine Konvektion in den Spalten antreibt.",
     S_PT101: "Druck in der CO₂-Leitung vor dem Coriolis-Regler. Zeigt, ob die Leitung bis XV-B-ein gefüllt und unterkühlt ansteht, und dient dem Druckausgleich vor dem Öffnen.",
+    S_PT301: "[v9] Drucksensor der Spritzenpumpe (Chemyx-Option): misst den Förderdruck und schaltet P-301 bei 65 bar ab – unabhängig von der SPS. Nötig, weil der 100-mL-Zylinder der HP1 bis 133 bar schafft und die Pumpe den Druck nicht mehr selbst begrenzt wie früher die 20-mL-Spritze (≈ 76 bar).",
     S_QA: "Gaswarnanlage mit 3 Messköpfen: Voralarm bei 0,5 Vol.-% CO₂ (Signal, Abluft maximal), Hauptalarm bei 1,0 Vol.-% (Raumventil und XV-102 zu, Halten, Raum verlassen).",
     S_PT002: "Schneller Drucktransmitter (0–10 bar, ≥ 100 Hz) am Gasdämpfer: erfasst Druckpulse in Phase A, die als Gleichtakt auf die Filme wirken. Ab S5 mit XV-404 abgesperrt.",
     S_TSH401: "Fest verdrahteter Übertemperaturbegrenzer des Verdampfers (60 °C): schaltet E-401 ab und führt zu „Halten“, unabhängig vom Temperaturregler.",
