@@ -203,3 +203,6 @@ svg text { font-family: inherit; }
 .sensor .snum { font-size: 6.5px; fill: #5b3a8a; text-anchor: middle; }
 #tip .tipinfo { margin-top: 5px; color: #d6e0ea; }
 #tip .tipstate { margin-top: 5px; padding-top: 4px; border-top: 1px solid #3a4858; }
+
+.link3d { margin-left: 10px; font-size: 12px; font-weight: 500; color: #2f6fb3; text-decoration: none; }
+.link3d:hover { text-decoration: underline; }

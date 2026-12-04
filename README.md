@@ -10,6 +10,10 @@ Temperierkreis geschaltet ist.
 > **Nur Simulation.** Das Modell steuert keine Hardware und ist keine validierte
 > Prozessbeschreibung. Mengen, Zeiten und Drücke sind Richtwerte aus der Planung.
 
+## 3D-Modell der Kammer
+
+`3d/index.html` zeigt die Druckkammer D-01 als drehbares 3D-Modell (eigenes WebGL, ohne Abhängigkeiten): Schnittansicht, Temperierplatten, Deckel abheben und schwenken, Kassette von oben einführen, Erklärung zu jedem Bauteil. Link auch oben in der Simulation.
+
 ## Starten
 
 `index.html` im Browser öffnen (Doppelklick genügt, keine Installation, kein Server).

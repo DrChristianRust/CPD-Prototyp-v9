@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CPD-Prototyp v9 · 3D-Modell Druckkammer D-01</title>
+<style>
+  :root { --bg: #f4f6f8; --panel: #ffffff; --ink: #1d2733; --muted: #5d6b7a; --line: #d9e0e7; --accent: #2f6fb3; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font: 13px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  #app { display: grid; grid-template-columns: 310px 1fr; height: 100%; }
+  aside { background: var(--panel); border-right: 1px solid var(--line); padding: 16px 16px 24px; overflow-y: auto; }
+  h1 { font-size: 16px; margin: 0 0 2px; }
+  .sub { color: var(--muted); margin: 0 0 12px; }
+  h2 { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 18px 0 6px; }
+  label.row { display: flex; align-items: center; gap: 8px; margin: 4px 0; cursor: pointer; }
+  .slider { margin: 8px 0 10px; }
+  .slider span { display: flex; justify-content: space-between; font-size: 12px; }
+  .slider em { color: var(--muted); font-style: normal; }
+  input[type=range] { width: 100%; }
+  .btns { display: flex; flex-wrap: wrap; gap: 6px; }
+  button { border: 1px solid var(--line); background: #fff; border-radius: 6px; padding: 5px 9px; font: inherit; cursor: pointer; color: var(--ink); }
+  button:hover { border-color: var(--accent); color: var(--accent); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  #legend { list-style: none; padding: 0; margin: 0; }
+  #legend li { display: flex; gap: 8px; align-items: flex-start; padding: 4px; border-radius: 5px; cursor: pointer; }
+  #legend li:hover, #legend li.on { background: #eef4fb; }
+  #legend i { flex: 0 0 12px; height: 12px; border-radius: 3px; margin-top: 3px; border: 1px solid rgba(0,0,0,.15); }
+  #info { margin-top: 10px; padding: 10px; border-radius: 6px; background: #f2f6fa; border: 1px solid var(--line); min-height: 64px; }
+  #info b { display: block; margin-bottom: 3px; }
+  #info.empty { color: var(--muted); }
+  main { position: relative; overflow: hidden; }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+  .tag { position: absolute; transform: translate(-50%, -100%); pointer-events: none; font-size: 11px; font-weight: 600; color: var(--ink); background: rgba(255,255,255,.9); border: 1px solid var(--line); border-radius: 4px; padding: 1px 6px; white-space: nowrap; }
+  .note { color: var(--muted); font-size: 12px; margin-top: 16px; }
+  #hint { position: absolute; left: 12px; bottom: 10px; color: var(--muted); font-size: 12px; background: rgba(255,255,255,.85); padding: 3px 8px; border-radius: 4px; }
+  #err { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; color: var(--muted); padding: 40px; text-align: center; }
+  @media (max-width: 760px) { #app { grid-template-columns: 1fr; grid-template-rows: 55vh auto; } aside { order: 2; border-right: 0; border-top: 1px solid var(--line); } }
+</style>
+</head>
+<body>
+<div id="app">
+  <aside>
+    <h1>Druckkammer D-01 · 3D</h1>
+    <p class="sub">Planungsstand v9 · 6 Filmplätze · Maße in mm, schematisch</p>
+
+    <h2>Ansicht</h2>
+    <label class="row"><input type="checkbox" id="cut" checked> Schnitt: vordere Hälfte ausblenden</label>
+    <label class="row"><input type="checkbox" id="plates" checked> Temperierplatten (Aluminium)</label>
+    <label class="row"><input type="checkbox" id="tags" checked> Beschriftungen</label>
+    <div class="slider">
+      <span><b>Deckel abheben</b><em id="lidv">geschlossen</em></span>
+      <input type="range" id="lid" min="0" max="240" value="0">
+    </div>
+    <div class="slider">
+      <span><b>Kassette von oben einführen</b><em id="casv">eingesetzt</em></span>
+      <input type="range" id="cas" min="0" max="340" value="0">
+    </div>
+    <div class="btns">
+      <button class="primary" id="play">Beladen abspielen</button>
+      <button data-view="iso">Schräg</button>
+      <button data-view="front">Vorne</button>
+      <button data-view="side">Seite</button>
+      <button data-view="top">Oben</button>
+    </div>
+
+    <h2>Bauteile</h2>
+    <ul id="legend"></ul>
+    <div id="info" class="empty">Bauteil in der Liste oder im Modell antippen, um seine Funktion zu sehen.</div>
+
+    <p class="note">Abmessungen aus der Planung: Schacht 196 × 126 mm, Wand 45 mm rundum, Deckel und Bodenflansch je 50 mm, Filmrahmen 188 × 250 × 3 mm mit 18 mm Teilung, Kopfzone ≥ 25 mm. Die Kegelneigung der Deckelunterseite ist zur Sichtbarkeit leicht überhöht. Kein Konstruktionsmodell.</p>
+  </aside>
+  <main id="view">
+    <canvas id="gl"></canvas>
+    <div id="hint">Ziehen = drehen · Rechtsklick/Shift ziehen = verschieben · Scrollen = zoomen · Antippen = Erklärung</div>
+    <div id="err">Das 3D-Modell braucht WebGL, das in diesem Browser nicht verfügbar ist.</div>
+  </main>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  // =====================================================================
+  //  Kleine Vektor-/Matrixhilfen (spaltenweise 4×4 wie in WebGL)
+  // =====================================================================
+  const V = {
+    sub: (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]],
+    add: (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]],
+    mul: (a, s) => [a[0] * s, a[1] * s, a[2] * s],
+    dot: (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
+    cross: (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
+    norm: (a) => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; },
+  };
+  function perspective(fovy, aspect, near, far) {
+    const f = 1 / Math.tan(fovy / 2), nf = 1 / (near - far);
+    return [f / aspect, 0, 0, 0, 0, f, 0, 0, 0, 0, (far + near) * nf, -1, 0, 0, 2 * far * near * nf, 0];
+  }
+  function lookAt(eye, c, up) {
+    const z = V.norm(V.sub(eye, c)), x = V.norm(V.cross(up, z)), y = V.cross(z, x);
+    return [x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, -V.dot(x, eye), -V.dot(y, eye), -V.dot(z, eye), 1];
+  }
+  function mmul(a, b) {
+    const o = new Array(16);
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {
+      let s = 0; for (let k = 0; k < 4; k++) s += a[k * 4 + j] * b[i * 4 + k]; o[i * 4 + j] = s;
+    }
+    return o;
+  }
+  function project(m, p) {
+    const x = m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12];
+    const y = m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13];
+    const w = m[3] * p[0] + m[7] * p[1] + m[11] * p[2] + m[15];
+    return [x / w, y / w, w];
+  }
+
+  // =====================================================================
+  //  Geometrie (Dreiecke mit Normalen)
+  // =====================================================================
+  function Geo() { this.p = []; this.n = []; }
+  Geo.prototype.tri = function (a, b, c, n) {
+    n = n || V.norm(V.cross(V.sub(b, a), V.sub(c, a)));
+    this.p.push(...a, ...b, ...c); this.n.push(...n, ...n, ...n);
+  };
+  Geo.prototype.quad = function (a, b, c, d, n) { this.tri(a, b, c, n); this.tri(a, c, d, n); };
+  function box(w, h, d, cx, cy, cz) {
+    const g = new Geo(), x0 = cx - w / 2, x1 = cx + w / 2, y0 = cy - h / 2, y1 = cy + h / 2, z0 = cz - d / 2, z1 = cz + d / 2;
+    g.quad([x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], [0, 0, 1]);
+    g.quad([x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0], [0, 0, -1]);
+    g.quad([x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [1, 0, 0]);
+    g.quad([x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0], [-1, 0, 0]);
+    g.quad([x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0], [0, 1, 0]);
+    g.quad([x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], [0, -1, 0]);
+    return g;
+  }
+  // Zylinder entlang einer Achse ('x' | 'y' | 'z'), Mittelpunkt c
+  function cyl(r, len, axis, c, seg) {
+    seg = seg || 24;
+    const g = new Geo();
+    const map = (u, v, t) => axis === "y" ? [c[0] + u, c[1] + t, c[2] + v] : axis === "x" ? [c[0] + t, c[1] + u, c[2] + v] : [c[0] + u, c[1] + v, c[2] + t];
+    const nmap = (u, v, t) => axis === "y" ? [u, t, v] : axis === "x" ? [t, u, v] : [u, v, t];
+    for (let i = 0; i < seg; i++) {
+      const a0 = (i / seg) * 2 * Math.PI, a1 = ((i + 1) / seg) * 2 * Math.PI;
+      const u0 = Math.cos(a0) * r, v0 = Math.sin(a0) * r, u1 = Math.cos(a1) * r, v1 = Math.sin(a1) * r;
+      const p00 = map(u0, v0, -len / 2), p01 = map(u0, v0, len / 2), p10 = map(u1, v1, -len / 2), p11 = map(u1, v1, len / 2);
+      const nm = nmap(Math.cos((a0 + a1) / 2), Math.sin((a0 + a1) / 2), 0);
+      g.quad(p00, p10, p11, p01, nm);
+      g.tri(map(0, 0, len / 2), p01, p11, nmap(0, 0, 1));
+      g.tri(map(0, 0, -len / 2), p10, p00, nmap(0, 0, -1));
+    }
+    return g;
+  }
+  // Rohr entlang einer Punktfolge
+  function tube(pts, r, seg) {
+    seg = seg || 10;
+    const g = new Geo(), rings = [];
+    let prevN = null;
+    for (let i = 0; i < pts.length; i++) {
+      const t = V.norm(V.sub(pts[Math.min(i + 1, pts.length - 1)], pts[Math.max(i - 1, 0)]));
+      let n = prevN ? V.norm(V.sub(prevN, V.mul(t, V.dot(prevN, t)))) : V.norm(V.cross(t, Math.abs(t[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0]));
+      prevN = n;
+      const bnorm = V.cross(t, n), ring = [];
+      for (let k = 0; k < seg; k++) {
+        const a = (k / seg) * 2 * Math.PI, dir = V.add(V.mul(n, Math.cos(a)), V.mul(bnorm, Math.sin(a)));
+        ring.push([V.add(pts[i], V.mul(dir, r)), dir]);
+      }
+      rings.push(ring);
+    }
+    for (let i = 0; i < rings.length - 1; i++) for (let k = 0; k < seg; k++) {
+      const a = rings[i][k], b = rings[i][(k + 1) % seg], c = rings[i + 1][(k + 1) % seg], d = rings[i + 1][k];
+      g.tri(a[0], b[0], c[0], V.norm(V.add(a[1], c[1])));
+      g.tri(a[0], c[0], d[0], V.norm(V.add(a[1], c[1])));
+    }
+    return g;
+  }
+  function merge(list) { const g = new Geo(); for (const x of list) { g.p.push(...x.p); g.n.push(...x.n); } return g; }
+
+  // =====================================================================
+  //  WebGL
+  // =====================================================================
+  const canvas = document.getElementById("gl");
+  const gl = canvas.getContext("webgl", { antialias: true, preserveDrawingBuffer: true });
+  if (!gl) { document.getElementById("err").style.display = "flex"; return; }
+  const vs = `
+    attribute vec3 aP; attribute vec3 aN;
+    uniform mat4 uVP; uniform vec3 uOff;
+    varying vec3 vN; varying vec3 vW;
+    void main() { vec3 w = aP + uOff; vW = w; vN = aN; gl_Position = uVP * vec4(w, 1.0); }`;
+  const fs = `
+    precision mediump float;
+    varying vec3 vN; varying vec3 vW;
+    uniform vec3 uC; uniform float uA; uniform float uClip; uniform vec3 uEye; uniform float uSel; uniform float uPick; uniform vec3 uId;
+    void main() {
+      if (uClip > 0.5 && vW.z > 0.5) discard;
+      if (uPick > 0.5) { gl_FragColor = vec4(uId, 1.0); return; }
+      vec3 n = normalize(vN);
+      vec3 v = normalize(uEye - vW);
+      if (dot(n, v) < 0.0) n = -n;
+      vec3 l1 = normalize(vec3(0.45, 0.8, 0.55)), l2 = normalize(vec3(-0.6, 0.3, -0.4));
+      float d = 0.45 + 0.55 * max(dot(n, l1), 0.0) + 0.22 * max(dot(n, l2), 0.0);
+      float hemi = 0.5 + 0.5 * n.y;
+      vec3 h = normalize(l1 + v);
+      float s = pow(max(dot(n, h), 0.0), 40.0) * 0.25;
+      vec3 c = uC * (d * 0.85 + hemi * 0.15) + s;
+      c = mix(c, vec3(0.18, 0.44, 0.70), uSel * 0.45);
+      gl_FragColor = vec4(c, uA);
+    }`;
+  function sh(type, src) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; }
+  const prog = gl.createProgram();
+  gl.attachShader(prog, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(prog);
+  gl.useProgram(prog);
+  const loc = {}; ["aP", "aN"].forEach((k) => (loc[k] = gl.getAttribLocation(prog, k)));
+  ["uVP", "uOff", "uC", "uA", "uClip", "uEye", "uSel", "uPick", "uId"].forEach((k) => (loc[k] = gl.getUniformLocation(prog, k)));
+
+  // =====================================================================
+  //  Modell
+  // =====================================================================
+  const SX = 196, SZ = 126, W = 45, H = 360, TL = 50, TB = 50;
+  const OX = SX + 2 * W, OZ = SZ + 2 * W;
+  const FY0 = 58, FH = 250, FW = 188;
+  const CONE = 12;            // Anstieg Kegel (überhöht)
+  const zL = -38;             // Lage der Lanzen in der Tiefe
+  const hex = (h) => [((h >> 16) & 255) / 255, ((h >> 8) & 255) / 255, (h & 255) / 255];
+  const parts = [], byId = {};
+  const groups = { base: [0, 0, 0], lid: [0, 0, 0], cas: [0, 0, 0] };
+  function part(id, name, desc, color, opt) {
+    const p = Object.assign({ id, name, desc, color, meshes: [], alpha: 1, clip: true, group: "base", visible: true }, opt || {});
+    parts.push(p); byId[id] = p; p.pickId = parts.length; return p;
+  }
+  function mesh(p, geo) {
+    const b1 = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b1); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(geo.p), gl.STATIC_DRAW);
+    const b2 = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b2); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(geo.n), gl.STATIC_DRAW);
+    p.meshes.push({ b1, b2, count: geo.p.length / 3 });
+  }
+
+  // Monoblock
+  const pBlock = part("block", "Monoblock D-01", "Geschmiedeter Block aus 1.4404 mit durchgehendem Rechteckschacht 196 × 126 mm (drahterodiert, elektropoliert). Wand 45 mm rundum, keine Schweißnähte am Druckkörper. PS 120 bar, TS −20/+80 °C, ≈ 7,55 L, Kategorie III.", 0xb3bcc6);
+  mesh(pBlock, merge([
+    box(W, H, OZ, -(SX / 2 + W / 2), H / 2, 0), box(W, H, OZ, SX / 2 + W / 2, H / 2, 0),
+    box(SX, H, W, 0, H / 2, -(SZ / 2 + W / 2)), box(SX, H, W, 0, H / 2, SZ / 2 + W / 2),
+  ]));
+  // Bodenflansch
+  const pFl = part("flange", "Bodenflansch", "1.4404, 50 mm, verschraubt, FFKM-Dichtung mit Leckagebohrung. Trägt das Bodenplenum mit 2° Gefälle zum tiefsten Punkt B2.", 0x96a1ad);
+  mesh(pFl, box(OX, TB, OZ, 0, -TB / 2, 0));
+  // Lochplatte mit 7 Lochreihen
+  const pLoch = part("loch", "Lochplatte D-08", "7 Lochreihen genau unter den Spaltmitten. Ihr Widerstand ist ≥ 10-mal größer als der der Spalte – so verteilt sich der Strom gleichmäßig auf alle Spalte, Fertigungstoleranzen gleichen sich aus.", 0xa4afba);
+  mesh(pLoch, box(SX, 4, SZ, 0, 28, 0));
+  const pHole = part("holes", "Bohrungen der Lochplatte", "Je eine Lochreihe genau unter jeder Spaltmitte (7 Spalte bei 6 Filmen).", 0x2b3540, { legend: false });
+  const holes = [];
+  for (let r = 0; r < 7; r++) for (let k = 0; k < 9; k++) holes.push(cyl(2.4, 4.6, "y", [-80 + k * 20, 28, (r - 3) * 18], 8));
+  mesh(pHole, merge(holes));
+  // Sinterplatte
+  const pSinter = part("sinter", "Sinterplatte D-08b (Strahlbrecher)", "10 mm über der Lochplatte. Löst die kleinen Strahlen aus den Bohrungen auf, damit sie in reinem CO₂ nicht bis an die Filmunterkante reichen. Zugleich letzter Partikelfilter; herausnehmbar und mit warmem Wasser reinigbar.", 0x8d969f);
+  mesh(pSinter, box(SX, 5, SZ, 0, 42, 0));
+  // Lanze B1
+  const pB1 = part("b1", "Lanze B1 im Bodenplenum (Zulauf unten)", "Sinterlanze im Plenum unter der Lochplatte: Zulauf von unten für Fluten, Aufwärtsschritte und CO₂ in S6 – ohne Freistrahl. Spülausgang B1-Sp am anderen Ende.", 0x4f86c6);
+  mesh(pB1, merge([cyl(5, 172, "x", [0, 13, zL]), cyl(4, 110, "y", [-86, -45, zL]), cyl(4, 110, "y", [86, -45, zL])]));
+  // B2
+  const pB2 = part("b2", "B2 – tiefster Punkt (Auslass unten)", "Auslass unten für Abwärtsschritte; hier kommen schwere Reste (DMSO, gelöstes PVA) zuletzt an. Bewusst ohne Ablassventil: kein Totraum, kein versehentliches Leerlaufen.", 0x6c7a89);
+  mesh(pB2, cyl(5, 120, "y", [0, -60, -8]));
+  // Kassette
+  const pFrame = part("frames", "Filmrahmen (6 Plätze)", "6 Rahmen 188 × 250 × 3 mm senkrecht mit 18 mm Teilung, 8 mm Spalt; Außenspalte ≈ 13 mm. Fensterkanten mit Fasen ≥ 60°, damit keine Blasen oder Reste an der Filmkante hängen bleiben.", 0x76838f, { group: "cas" });
+  const pFilm = part("films", "Freitragende Filme", "Die Membranen im Rahmenfenster. Sie verlassen die Flüssigkeit vom Fluten bis zur überkritischen Trocknung nie – kein Meniskus.", 0x6cc3ad, { group: "cas", alpha: 0.6 });
+  const fr = [], fi = [];
+  for (let k = 0; k < 6; k++) {
+    const z = (k - 2.5) * 18, yC = FY0 + FH / 2;
+    fr.push(box(FW, 22, 3, 0, FY0 + FH - 11, z), box(FW, 22, 3, 0, FY0 + 11, z), box(19, FH - 44, 3, -(FW / 2 - 9.5), yC, z), box(19, FH - 44, 3, FW / 2 - 9.5, yC, z));
+    fi.push(box(FW - 38, FH - 44, 0.6, 0, yC, z));
+  }
+  mesh(pFrame, merge(fr)); mesh(pFilm, merge(fi));
+  const pRail = part("rails", "Kassettenschienen mit PEEK-Federzungen (D-05)", "Halten die Rahmen nur am Rand über PEEK-Federzungen und Fußauflagen; Niederhalter von oben. Kein Kippen, Klappern oder Aufschwimmen. Über die Schienen gelangt Wärme von den Schmalseiten an die Spaltränder.", 0xc9a66b, { group: "cas" });
+  const rl = [];
+  for (const sx of [-1, 1]) {
+    for (const sz of [-1, 1]) rl.push(box(5, FH + 22, 10, sx * 95.5, FY0 + FH / 2, sz * 55));
+    rl.push(box(5, 8, SZ - 8, sx * 95.5, FY0 - 3, 0), box(5, 8, SZ - 8, sx * 95.5, FY0 + FH + 7, 0));
+  }
+  rl.push(box(FW - 10, 4, 6, 0, FY0 + FH + 11, -55), box(FW - 10, 4, 6, 0, FY0 + FH + 11, 55));
+  mesh(pRail, merge(rl));
+  const pHook = part("hook", "Bügel der Hubvorrichtung (D-07)", "Die Kassette hängt beim Beladen am Haken der Hubvorrichtung und wird mit ≤ 1–2 mm/s ruckfrei abgesenkt – über die Andockschleuse unter Flüssigkeit, damit die Filme nie die Flüssigkeit verlassen.", 0x5f6b78, { group: "cas" });
+  mesh(pHook, merge([box(FW - 10, 4, 8, 0, FY0 + FH + 15, 0), cyl(4, 40, "y", [0, FY0 + FH + 35, 0]), box(30, 4, 4, 0, FY0 + FH + 55, 0)]));
+
+  // Deckel mit Kegelunterseite
+  const pLid = part("lid", "Deckel mit Kegelunterseite", "1.4404, 50 mm, verschraubt (Stiftschrauben, FFKM-Dichtung, Schlüsseltransfer). Die Unterseite steigt 3–5° zum Scheitel N1 an, damit Gasblasen und Kondensat zur Mitte laufen und nicht auf die Filme tropfen. Hängt beim Beladen am Schwenkarm.", 0xb3bcc6, { group: "lid" });
+  const a = SX / 2, b = SZ / 2;
+  const cone = new Geo();
+  const apex = [0, H + CONE, 0];
+  cone.tri([-a, H, -b], [a, H, -b], apex); cone.tri([a, H, -b], [a, H, b], apex);
+  cone.tri([a, H, b], [-a, H, b], apex); cone.tri([-a, H, b], [-a, H, -b], apex);
+  mesh(pLid, merge([
+    box(OX, TL, OZ, 0, H + CONE + TL / 2, 0), cone,
+    box(OX, CONE, W, 0, H + CONE / 2, -(SZ / 2 + W / 2)), box(OX, CONE, W, 0, H + CONE / 2, SZ / 2 + W / 2),
+    box(W, CONE, SZ, -(SX / 2 + W / 2), H + CONE / 2, 0), box(W, CONE, SZ, SX / 2 + W / 2, H + CONE / 2, 0),
+  ]));
+  // Lanze N2 in der Nut der Kegelunterseite
+  const coneY = (x, z) => H + CONE * (1 - Math.max(Math.abs(x) / a, Math.abs(z) / b));
+  const lancePts = [];
+  for (let i = 0; i <= 30; i++) { const x = -88 + (176 * i) / 30; lancePts.push([x, coneY(x, zL) - 1, zL]); }
+  const pN2 = part("n2", "Lanze N2 im Deckel (v9)", "Sinterlanze bündig in einer Nut der Kegelunterseite; sie folgt deren Neigung, damit keine waagerechte Oberkante Gas fängt. Zulauf von oben (Abwärtsschritte, PVA-Phase, Vorspannen). Der Schacht ist dadurch von oben frei. Zulauf N2 links, Spülausgang N2-Sp rechts, beide als Rohrwendeln am Deckel.", 0x4f86c6, { group: "lid" });
+  mesh(pN2, merge([tube(lancePts, 5, 14), cyl(4, 96, "y", [-88, H + 58, zL]), cyl(4, 96, "y", [88, H + 58, zL])]));
+  // Rohrwendeln
+  function pig(x, z) {
+    const pts = [];
+    for (let i = 0; i <= 120; i++) { const t = i / 120, ang = t * 2.2 * 2 * Math.PI; pts.push([x + 18 * Math.sin(ang), H + 106 + t * 70, z + 18 * (1 - Math.cos(ang))]); }
+    return tube(pts, 2.5, 8);
+  }
+  const pPig = part("pigtail", "Rohrwendeln am Deckel", "Federnde Rohrwendeln (pigtails) für N1, N2 und N2-Sp. Sie machen Anheben und Schwenken des Deckels mit – bei ≈ 2.200 Öffnungen in 10 Jahren großzügig gewickelt, damit sie nicht ermüden.", 0x8e99a5, { group: "lid", clip: false });
+  mesh(pPig, merge([pig(-88, zL), pig(88, zL)]));
+  // N1 + IB-1
+  const pN1 = part("n1", "N1 Scheitel + Instrumentenblock IB-1", "Höchster Punkt: Entlüftung, Auslass oben, CO₂-Abgas in S7/S8. Darauf IB-1 mit PT-001, PT-003, PSH-001 (105 bar), PSH-002a (5 bar) und den Anschlüssen von PSV-001 (115 bar) und BD-001 (125 bar) – vor jeder Absperrung.", 0x4d5b6a, { group: "lid", clip: false });
+  mesh(pN1, merge([cyl(6, 70, "y", [0, H + 85, 0]), box(90, 34, 40, 0, H + 136, 0)]));
+  const pSafe = part("psv", "PSV-001 und BD-001", "Sicherheitsventil 115 bar und Berstscheibe 125 bar parallel auf IB-1; Abblaseleitung ins Freie.", 0xe0752d, { group: "lid", clip: false });
+  mesh(pSafe, merge([cyl(9, 40, "y", [-26, H + 173, 0]), cyl(9, 28, "y", [26, H + 167, 0])]));
+  // Mediumfühler
+  const pTM = part("tm", "Mediumfühler TM-2 (N4) und TM-1 (B3)", "Pt100 oben (durch den Deckel) und unten (durch den Bodenflansch). Ihr Unterschied steuert die Schichtungsregel. Keine Bohrungen in den Seitenwänden, damit die Temperierplatten durchgehend anliegen.", 0x8a5cc2);
+  mesh(pTM, cyl(3, 80, "y", [-55, 5, -56]));
+  const pTM2 = part("tm2", "Mediumfühler TM-2 (N4)", pTM.desc, 0x8a5cc2, { group: "lid", legend: false });
+  mesh(pTM2, cyl(3, 84, "y", [55, H + 40, -56]));
+  pTM2.link = pTM;
+  // Stiftschrauben
+  const studPos = [];
+  for (const x of [-105, -35, 35, 105]) for (const z of [-1, 1]) studPos.push([x, z * (SZ / 2 + W / 2)]);
+  for (const x of [-1, 1]) for (const z of [-30, 30]) studPos.push([x * (SX / 2 + W / 2), z]);
+  const pStud = part("studs", "Stiftschrauben M16 (D-02)", "Je ≈ 12 Stiftschrauben für Deckel und Bodenflansch (EN 10269). Bei 120 bar wirken ≈ 400 kN auf den Deckel.", 0x59636e, { group: "lid" });
+  mesh(pStud, merge(studPos.map(([x, z]) => cyl(8, 104, "y", [x, H + 60, z], 12))));
+  const pStudB = part("studsB", "Stiftschrauben Bodenflansch", pStud.desc, 0x59636e, { legend: false });
+  mesh(pStudB, merge(studPos.map(([x, z]) => cyl(8, 84, "y", [x, -28, z], 12))));
+  pStudB.link = pStud;
+  // Temperierplatten
+  const pPl = part("plates", "Temperierplatten (EN AW-6082, 15 mm)", "6 Platten mit gebohrten Mäanderkanälen, aufgeschraubt mit Graphitfolie: 2 Breitseiten, 2 Schmalseiten (je in 2 Höhenzonen), Deckel und Boden. Die Schmalseiten sind der Hauptwärmepfad zu den inneren Spalten.", 0xdfe4e8);
+  const PH = 340;
+  mesh(pPl, merge([
+    box(OX, PH, 15, 0, H / 2, -(OZ / 2 + 8)), box(OX, PH, 15, 0, H / 2, OZ / 2 + 8),
+    box(15, PH, OZ - 1, -(OX / 2 + 8), H / 2, 0), box(15, PH, OZ - 1, OX / 2 + 8, H / 2, 0),
+    box(OX, 15, OZ, 0, -TB - 8, 0),
+  ]));
+  const pPlL = part("platesL", "Temperierplatte Deckel", pPl.desc + " Die Deckelplatte hat Aussparungen für N1, N2, N2-Sp und TM-2 und trägt die Trimmheizung.", 0xdfe4e8, { group: "lid", legend: false });
+  mesh(pPlL, box(OX, 15, OZ, 0, H + CONE + TL + 8, 0));
+  pPlL.link = pPl;
+  // Kopfzone (Flüssigkeit)
+  const pLiq = part("liq", "Kopfzone ≥ 25 mm", "Flüssigkeitsschicht über der Filmoberkante bis zum Kegel. Falls doch eine kleine Gasblase im Kegel sitzt, bleibt sie weit über den Filmen.", 0x7fb2e5, { alpha: 0.22 });
+  mesh(pLiq, box(SX - 2, H - (FY0 + FH) - 1, SZ - 2, 0, (FY0 + FH + H) / 2, 0));
+
+  // =====================================================================
+  //  Kamera und Steuerung
+  // =====================================================================
+  const cam = { theta: 0.68, phi: 1.15, dist: 1750, target: [0, 215, 0] };
+  const views = { iso: [0.68, 1.15, 1750], front: [0, 1.5, 1650], side: [Math.PI / 2, 1.5, 1650], top: [0, 0.02, 1500] };
+  let cutOn = true, showTags = true, lidLift = 0, casLift = 0, selected = null;
+  const eye = () => [cam.target[0] + cam.dist * Math.sin(cam.phi) * Math.sin(cam.theta), cam.target[1] + cam.dist * Math.cos(cam.phi), cam.target[2] + cam.dist * Math.sin(cam.phi) * Math.cos(cam.theta)];
+  let VP = null;
+
+  function resize() {
+    const r = canvas.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
+    canvas.width = Math.max(1, Math.round(r.width * dpr)); canvas.height = Math.max(1, Math.round(r.height * dpr));
+    dirty = true;
+  }
+  let dirty = true;
+  window.addEventListener("resize", resize);
+
+  let drag = null;
+  canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+  canvas.addEventListener("pointerdown", (e) => {
+    canvas.setPointerCapture(e.pointerId);
+    drag = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, pan: e.button === 2 || e.shiftKey, id: e.pointerId };
+    pointers.set(e.pointerId, [e.clientX, e.clientY]);
+  });
+  const pointers = new Map();
+  let pinch = null;
+  canvas.addEventListener("pointermove", (e) => {
+    if (!pointers.has(e.pointerId)) return;
+    pointers.set(e.pointerId, [e.clientX, e.clientY]);
+    if (pointers.size === 2) {
+      const [p1, p2] = [...pointers.values()], d = Math.hypot(p1[0] - p2[0], p1[1] - p2[1]);
+      if (pinch) { cam.dist = Math.min(4000, Math.max(300, cam.dist * pinch / d)); dirty = true; }
+      pinch = d; return;
+    }
+    if (!drag) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    drag.x = e.clientX; drag.y = e.clientY;
+    if (drag.pan) {
+      const s = cam.dist / canvas.clientHeight * 0.9;
+      const ev = eye(), f = V.norm(V.sub(cam.target, ev)), rgt = V.norm(V.cross(f, [0, 1, 0])), up = V.cross(rgt, f);
+      cam.target = V.add(cam.target, V.add(V.mul(rgt, -dx * s), V.mul(up, dy * s)));
+    } else {
+      cam.theta -= dx * 0.008; cam.phi = Math.min(Math.PI - 0.05, Math.max(0.02, cam.phi - dy * 0.008));
+    }
+    dirty = true;
+  });
+  canvas.addEventListener("pointerup", (e) => {
+    pointers.delete(e.pointerId); if (pointers.size < 2) pinch = null;
+    if (drag && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 5) pick(e);
+    drag = null;
+  });
+  canvas.addEventListener("wheel", (e) => { e.preventDefault(); cam.dist = Math.min(4000, Math.max(300, cam.dist * Math.exp(e.deltaY * 0.001))); dirty = true; }, { passive: false });
+
+  // =====================================================================
+  //  Zeichnen
+  // =====================================================================
+  function drawPart(p, pickMode) {
+    const off = groups[p.group] || groups.base;
+    gl.uniform3f(loc.uOff, off[0], off[1], off[2]);
+    gl.uniform3fv(loc.uC, hex(p.color));
+    gl.uniform1f(loc.uA, pickMode ? 1 : p.alpha);
+    gl.uniform1f(loc.uClip, cutOn && p.clip ? 1 : 0);
+    const sel = selected && (selected === p || p.link === selected) ? 1 : 0;
+    gl.uniform1f(loc.uSel, sel);
+    gl.uniform1f(loc.uPick, pickMode ? 1 : 0);
+    gl.uniform3f(loc.uId, (p.pickId & 255) / 255, 0, 0);
+    for (const m of p.meshes) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, m.b1); gl.enableVertexAttribArray(loc.aP); gl.vertexAttribPointer(loc.aP, 3, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, m.b2); gl.enableVertexAttribArray(loc.aN); gl.vertexAttribPointer(loc.aN, 3, gl.FLOAT, false, 0, 0);
+      gl.drawArrays(gl.TRIANGLES, 0, m.count);
+    }
+  }
+  function render(pickMode) {
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    if (pickMode) gl.clearColor(0, 0, 0, 1); else gl.clearColor(0.957, 0.965, 0.973, 1);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.DEPTH_TEST);
+    const ev = eye();
+    VP = mmul(perspective(0.55, canvas.width / canvas.height, 20, 8000), lookAt(ev, cam.target, [0, 1, 0]));
+    gl.uniformMatrix4fv(loc.uVP, false, new Float32Array(VP));
+    gl.uniform3fv(loc.uEye, ev);
+    gl.disable(gl.BLEND); gl.depthMask(true);
+    for (const p of parts) if (p.visible && (pickMode || p.alpha >= 1)) drawPart(p, pickMode);
+    if (!pickMode) {
+      gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
+      for (const p of parts) if (p.visible && p.alpha < 1) drawPart(p, false);
+      gl.depthMask(true); gl.disable(gl.BLEND);
+    }
+  }
+  function pick(e) {
+    const r = canvas.getBoundingClientRect(), dpr = canvas.width / r.width;
+    render(true);
+    const px = new Uint8Array(4);
+    gl.readPixels(Math.round((e.clientX - r.left) * dpr), Math.round(canvas.height - (e.clientY - r.top) * dpr), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    const p = parts.find((q) => q.pickId === px[0]);
+    select(p ? p.link || p : null);
+    dirty = true;
+  }
+
+  // =====================================================================
+  //  Oberfläche
+  // =====================================================================
+  const $ = (id) => document.getElementById(id);
+  const info = $("info"), legend = $("legend");
+  for (const p of parts) {
+    if (p.legend === false || p.id === "holes") continue;
+    const li = document.createElement("li");
+    li.innerHTML = `<i style="background:#${p.color.toString(16).padStart(6, "0")}"></i><span>${p.name}</span>`;
+    li.addEventListener("click", () => { select(selected === p ? null : p); dirty = true; });
+    p.li = li; legend.appendChild(li);
+  }
+  function select(p) {
+    selected = p;
+    legend.querySelectorAll("li").forEach((x) => x.classList.remove("on"));
+    if (!p) { info.className = "empty"; info.textContent = "Bauteil in der Liste oder im Modell antippen, um seine Funktion zu sehen."; return; }
+    if (p.li) p.li.classList.add("on");
+    info.className = ""; info.innerHTML = `<b>${p.name}</b>${p.desc}`;
+  }
+  $("cut").addEventListener("change", (e) => { cutOn = e.target.checked; dirty = true; });
+  $("plates").addEventListener("change", (e) => { pPl.visible = pPlL.visible = e.target.checked; dirty = true; });
+  $("tags").addEventListener("change", (e) => { showTags = e.target.checked; dirty = true; });
+  // Deckel: erst anheben, dann am Schwenkarm zur Seite parken, sobald die Kassette bewegt wird
+  let lidSwing = 0;
+  function setSwing(v) { lidSwing = v; groups.lid[0] = -480 * lidSwing; dirty = true; }
+  function setLid(v) { lidLift = +v; groups.lid[1] = lidLift; $("lid").value = v; $("lidv").textContent = lidLift < 1 ? "geschlossen" : `${Math.round(lidLift)} mm angehoben`; dirty = true; }
+  function setCas(v) { casLift = +v; groups.cas[1] = casLift; $("cas").value = v; $("casv").textContent = casLift < 1 ? "eingesetzt" : `${Math.round(casLift)} mm angehoben`; dirty = true; }
+  $("lid").addEventListener("input", (e) => { if (casLift > 0) setCas(0); setSwing(0); setLid(e.target.value); });
+  $("cas").addEventListener("input", (e) => { if (+e.target.value > 0) { setLid(240); setSwing(1); } else setSwing(0); setCas(e.target.value); });
+  document.querySelectorAll("[data-view]").forEach((btn) => btn.addEventListener("click", () => {
+    const [t, ph, d] = views[btn.dataset.view]; cam.theta = t; cam.phi = ph; cam.dist = d; cam.target = [0, 215, 0]; dirty = true;
+  }));
+  let anim = null;
+  // Ablauf: Deckel heben → schwenken → Kassette heben → (Pause) → absenken → zurückschwenken → schließen
+  $("play").addEventListener("click", () => { cam.theta = 0.68; cam.phi = 1.15; anim = { t: 0, seq: [[0, 0, 0], [240, 0, 0], [240, 1, 0], [240, 1, 340], [240, 1, 340], [240, 1, 0], [240, 0, 0], [0, 0, 0]] }; });
+
+  // Beschriftungen
+  const tagDefs = [
+    ["N1 · IB-1", () => [groups.lid[0], H + 156 + lidLift, 0]],
+    ["PSV-001 / BD-001", () => [groups.lid[0] + 70, H + 205 + lidLift, 0]],
+    ["Lanze N2 im Deckel", () => [groups.lid[0] - 45, H + 2 + lidLift, zL]],
+    ["N2-Sp", () => [groups.lid[0] + 88, H + 186 + lidLift, zL]],
+    ["6 Filme", () => [-40, FY0 + FH - 20 + casLift, -45]],
+    ["Sinterplatte", () => [-60, 46, -20]],
+    ["Lochplatte", () => [60, 31, -20]],
+    ["B1 + B1-Sp", () => [-86, -102, zL]],
+    ["B2", () => [0, -122, -8]],
+  ];
+  const tagEls = tagDefs.map(([t]) => { const d = document.createElement("div"); d.className = "tag"; d.textContent = t; $("view").appendChild(d); return d; });
+  function placeTags() {
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    tagDefs.forEach(([, pos], k) => {
+      const el = tagEls[k], q = project(VP, pos());
+      const vis = showTags && q[2] > 0 && Math.abs(q[0]) < 1.1 && Math.abs(q[1]) < 1.1;
+      el.style.display = vis ? "" : "none";
+      el.style.left = `${(q[0] * 0.5 + 0.5) * w}px`; el.style.top = `${(-q[1] * 0.5 + 0.5) * h - 3}px`;
+    });
+  }
+
+  let last = performance.now();
+  function frame(now) {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (anim) {
+      anim.t += dt / 1.4;
+      const i = Math.floor(anim.t);
+      if (i >= anim.seq.length - 1) { anim = null; setLid(0); setSwing(0); setCas(0); }
+      else {
+        const f = anim.t - i, s = f * f * (3 - 2 * f), [l0, w0, c0] = anim.seq[i], [l1, w1, c1] = anim.seq[i + 1];
+        setLid(l0 + (l1 - l0) * s); setSwing(w0 + (w1 - w0) * s); setCas(c0 + (c1 - c0) * s);
+        // Kamera folgt: etwas weiter weg und höher, solange Deckel und Kassette angehoben sind
+        cam.target = [-140 * lidSwing, 215 + 0.5 * Math.max(casLift, lidLift * 0.6), 0];
+        cam.dist = 1750 + 1.6 * Math.max(casLift, lidLift * 0.8);
+      }
+    }
+    if (dirty) { render(false); placeTags(); dirty = false; }
+    requestAnimationFrame(frame);
+  }
+  resize();
+  requestAnimationFrame(frame);
+  window.__cpd3d = { setLid, setCas, setSwing, select: (id) => { select(byId[id]); dirty = true; }, parts };
+})();
+</script>
+</body>
+</html>
