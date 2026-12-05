@@ -262,67 +262,43 @@
     ]));
     pFl.floorY = floorY;
   }
-  // [v9] Variante B: Lochplatte und Sinterplatte flach dachförmig – tief in der Mitte, hoch an den Schmalseiten (x = ±98);
-  // dort Randleisten mit Sammelnut und je einer Entlüftungskapillare in einer Wandnut bis über die Filme
-  const RS = 5;                                            // Anstieg zur Schmalseite: ≈ 3° → 5 mm
-  const XS = 90;                                           // Sinterplatte bis |x| = 90, außen die Randleisten
-  const roofY = (x) => RS * Math.min(1, Math.abs(x) / (SX / 2));
-  // Platte zwischen x0..x1 (gleiches Vorzeichen) und z0..z1, Unterkante yb + roofY(x), Dicke t
-  function roofSlab(x0, x1, z0, z1, yb, t) {
-    const g = new Geo(), y = (x) => yb + roofY(x);
-    const A = [x0, y(x0), z0], B = [x1, y(x1), z0], C = [x1, y(x1), z1], D = [x0, y(x0), z1];
+  // [v9] Variante C: Lochplatte und Sinterplatte je einteilig und eben, um ihre Mitte um 2° geneigt (hohe Seite x > 0);
+  // Mikrobohrungen nur entlang der hohen Kante. Die Kassette bleibt senkrecht.
+  const TILT = Math.tan(2 * Math.PI / 180);
+  const tiltY = (x) => TILT * x;
+  function tiltSlab(x0, x1, yb, t) {                       // ebene Platte über die volle Schachttiefe, Unterkante yb + tiltY(x)
+    const g = new Geo(), z0 = -SZ / 2, z1 = SZ / 2;
+    const A = [x0, yb + tiltY(x0), z0], B = [x1, yb + tiltY(x1), z0], C = [x1, yb + tiltY(x1), z1], D = [x0, yb + tiltY(x0), z1];
     const up = (q) => [q[0], q[1] + t, q[2]];
     g.quad(A, B, C, D); g.quad(up(D), up(C), up(B), up(A));
     g.quad(A, D, up(D), up(A)); g.quad(B, up(B), up(C), C);
     g.quad(A, up(A), up(B), B); g.quad(D, C, up(C), up(D));
     return g;
   }
-  const pLoch = part("loch", "Lochplatte D-08 (dachförmig, v9)", "7 Lochreihen genau unter den Spaltmitten. Ihr Widerstand ist ≥ 10-mal größer als der der Spalte – so verteilt sich der Strom gleichmäßig auf alle Spalte, Fertigungstoleranzen gleichen sich aus. [v9] Flach dachförmig: tief in der Mitte, zu den beiden Schmalseiten um ≈ 3° ansteigend , parallel zur Sinterplatte – der Zwischenraum bleibt überall 10 mm hoch.", 0xa4afba);
-  mesh(pLoch, merge([roofSlab(-SX / 2, 0, -SZ / 2, SZ / 2, 26, 4), roofSlab(0, SX / 2, -SZ / 2, SZ / 2, 26, 4)]));
+  const pLoch = part("loch", "Lochplatte D-08 (eben, 2° geneigt, v9)", "7 Lochreihen genau unter den Spaltmitten. Ihr Widerstand ist ≥ 10-mal größer als der der Spalte – so verteilt sich der Strom gleichmäßig auf alle Spalte, Fertigungstoleranzen gleichen sich aus. [v9] Einteilig und eben, parallel zur Sinterplatte um ihre Mitte um 2° geneigt (in Längsrichtung der Lochreihen, so bleibt jede Reihe unter ihrem Spalt): an der tiefen Schmalseite 3,4 mm tiefer, an der hohen 3,4 mm höher als bisher. Der Zwischenraum zur Sinterplatte bleibt überall 10 mm.", 0xa4afba);
+  mesh(pLoch, tiltSlab(-SX / 2, SX / 2, 26, 4));
   const pHole = part("holes", "Bohrungen der Lochplatte", "Je eine Lochreihe genau unter jeder Spaltmitte (7 Spalte bei 6 Filmen).", 0x2b3540, { legend: false });
   const holes = [];
-  for (let r = 0; r < 7; r++) for (let k = 0; k < 9; k++) { const xh = -80 + k * 20; holes.push(cyl(2.4, 4.6, "y", [xh, 28 + roofY(xh), (r - 3) * 18], 8)); }
+  for (let r = 0; r < 7; r++) for (let k = 0; k < 9; k++) { const xh = -80 + k * 20; holes.push(cyl(2.4, 4.6, "y", [xh, 28 + tiltY(xh), (r - 3) * 18], 8)); }
   mesh(pHole, merge(holes));
   // Sinterplatte
-  const pSinter = part("sinter", "Sinterplatte D-08b (Strahlbrecher, dachförmig, v9)", "10 mm über der Lochplatte. Löst die kleinen Strahlen aus den Bohrungen auf, damit sie in reinem CO₂ nicht bis an die Filmunterkante reichen. Zugleich letzter Partikelfilter; herausnehmbar und mit warmem Wasser reinigbar. [v9] Zwei Hälften, flach dachförmig: Die Unterseite steigt von der Mitte zu den Schmalseiten an. Luft, die beim Fluten unter der Platte bleibt, wandert so zu den Randleisten – auch wenn der Sinter schon benetzt ist und keine Luft mehr durchlässt (Blasenpunkt ≈ 0,1 bar).", 0x8d969f);
-  mesh(pSinter, merge([roofSlab(-XS, 0, -SZ / 2, SZ / 2, 39.5, 5), roofSlab(0, XS, -SZ / 2, SZ / 2, 39.5, 5)]));
-  // Randleisten mit Sammelnut an den Schmalseiten
-  const yR0 = 39.5 + roofY(XS), yR1 = yR0 + 6;           // Oberkante bleibt unter der Fußauflage der Kassette (y = 51)
-  const gx0 = XS + 1.5, gx1 = SX / 2 - 1.5;                 // Nut in x
-  const grooveY = (z) => yR0 + 1.5 + 3 * (1 - Math.abs(z) / (SZ / 2));   // Nutdecke steigt zur Mitte (Kapillare) an
-  const pRand = part("rand", "Randleisten mit Sammelnut (Variante B, v9)", "Zwei Leisten aus 1.4404 an den Schmalseiten zwischen Sinterrand und Wand (8 mm breit), tragen die Sinterplatte. In ihrer Unterseite liegt eine Nut 5 mm breit, deren Decke höher ist als die Sinterunterkante und zur Mitte hin ansteigt (≈ 1,5 → 4,5 mm). Die Luft läuft am Dach der Sinterplatte zur Schmalseite, in die Nut und dort zum Hochpunkt, an dem die Entlüftungskapillare beginnt. Die Schmalseiten liegen neben den Rahmenholmen – an keinem Film.", 0x7d8896);
-  const pGroove = part("vgroove", "Sammelnut (Decke)", pRand.desc, 0x1f2a36, { legend: false });
-  pGroove.link = pRand;
+  const pSinter = part("sinter", "Sinterplatte D-08b (Strahlbrecher, eben, 2° geneigt, v9)", "10 mm über der Lochplatte. Löst die kleinen Strahlen aus den Bohrungen auf, damit sie in reinem CO₂ nicht bis an die Filmunterkante reichen. Zugleich letzter Partikelfilter; herausnehmbar und mit warmem Wasser reinigbar. [v9] Eine ebene Platte ohne Naht, um ihre Mitte um 2° geneigt eingebaut (Auflagen an den Schmalseiten unterschiedlich hoch). Oberkante: tiefe Seite 41,1 mm, Mitte 44,5 mm, hohe Seite 47,9 mm – damit bleibt die hohe Kante unter der Fußauflage der Kassette (51 mm). Abstand zur Rahmenunterkante 17 → 10 mm. Beim Fluten benetzt die Flüssigkeit zuerst die tiefe Seite und schiebt die Luft unter der Schräge zur hohen Kante, wo die Mikrobohrungen sitzen.", 0x8d969f);
+  mesh(pSinter, tiltSlab(-SX / 2 + 6, SX / 2 - 6, 39.5, 5));
+  // Distanz- und Auflageleisten an den Schmalseiten (unterschiedlich hoch → Neigung)
+  const pSup = part("supp", "Auflage- und Distanzleisten (Schmalseiten)", "Je Schmalseite eine Auflageleiste für die Lochplatte und darauf eine Distanzleiste 10 mm für die Sinterplatte, 6 mm breit, über die ganze Schachttiefe. Auf der hohen Seite sind beide 6,8 mm höher als auf der tiefen – so entsteht die Neigung ohne Schweißnaht oder Biegung. Die Distanzleiste auf der hohen Seite bildet die Wand, an der sich die Luft unter dem Sinter sammelt.", 0x6e7a87);
   {
-    const rg = [], gg = new Geo(), NZ = 24;
+    const sg = [];
     for (const sx of [-1, 1]) {
-      const xIn = sx * XS, xOut = sx * SX / 2, xa = sx * gx0, xb = sx * gx1;
-      rg.push(box(1.5, yR1 - yR0, SZ, (xIn + xa) / 2, (yR0 + yR1) / 2, 0));
-      rg.push(box(1.5, yR1 - yR0, SZ, (xb + xOut) / 2, (yR0 + yR1) / 2, 0));
-      rg.push(box(Math.abs(xb - xa), yR1 - (yR0 + 4.7), SZ, (xa + xb) / 2, (yR1 + yR0 + 4.7) / 2, 0));
-      for (let i = 0; i < NZ; i++) {
-        const z0 = -SZ / 2 + (SZ * i) / NZ, z1 = -SZ / 2 + (SZ * (i + 1)) / NZ;
-        gg.quad([xa, grooveY(z0), z0], [xa, grooveY(z1), z1], [xb, grooveY(z1), z1], [xb, grooveY(z0), z0]);
-        for (const xx of [xa, xb]) gg.quad([xx, grooveY(z0), z0], [xx, grooveY(z1), z1], [xx, yR0 + 4.7, z1], [xx, yR0 + 4.7, z0]);
-      }
+      const xc = sx * (SX / 2 - 3.1), yL = 26 + tiltY(sx * (SX / 2 - 3));
+      sg.push(box(5.8, 7.9, SZ - 0.4, xc, yL - 4.02, 0));                       // Auflage Lochplatte
+      sg.push(box(5.8, 14.4, SZ - 0.4, xc, yL + 4 + 7.25, 0));          // Distanz Lochplatte → Oberkante Sinter
     }
-    mesh(pRand, merge(rg)); mesh(pGroove, gg);
+    mesh(pSup, merge(sg));
   }
-  // Entlüftungskapillaren in einer senkrechten Wandnut der Schmalseiten, Auslass in der Kopfzone über den Filmen
-  const yKap = FY0 + FH + 8;                               // Auslass ≈ 8 mm über der Filmoberkante
-  const pKap = part("kap", "Entlüftungskapillaren in den Wandnuten (Variante B, v9)", "Je Schmalseite eine Kapillare aus 1.4404, Innendurchmesser 1,0 mm, ≈ 280 mm lang (im Modell dicker gezeichnet). Sie beginnt am Hochpunkt der Sammelnut, ist in der Randleiste eingelötet und liegt in einer senkrechten Nut 3 × 3 mm in der Schmalseite des Schachts (wird beim Drahterodieren des Schachts mitgeschnitten). Die Kassette berührt sie nicht. Oben endet sie in der Kopfzone über den Filmen; von dort steigt die Luft in den Kegel und zu N1. Warum eine Kapillare und kein offener Spalt: Ein offener Spalt an der Wand hätte viel weniger Widerstand als die Sinterplatte (≈ 3 kPa) und würde 87–99 % des Stroms an ihr vorbeiführen. Die lange, enge Kapillare lässt nur ≈ 1,8 % durch (≈ 5 mL/min je Seite, ≈ 0,1 m/s am Auslass, über den Filmen). Luft passiert sie trotzdem: Kapillardruck ≈ 170 Pa, verfügbar sind ≈ 1,7 kPa beim Fluten und ≈ 0,5 kPa beim Entlüften in S0c. Kein Ventil, keine Leitung nach außen; Reinigung durch Mitspülen, Sichtprüfung beim Ausbau der Sinterplatte.", 0x2e8b57, { clip: false });
-  const pSlot = part("wslot", "Wandnut der Kapillare", pKap.desc, 0x1f2a36, { legend: false, clip: false });
-  pSlot.link = pKap;
-  {
-    const kg = [], sg = [];
-    for (const sx of [-1, 1]) {
-      const xk = sx * (SX / 2 + 1.5), y0 = grooveY(0);
-      kg.push(cyl(1.4, yKap - y0, "y", [xk, (yKap + y0) / 2, 0], 10));
-      kg.push(cyl(1.4, 6, "x", [sx * (SX / 2 - 1), y0 + 0.5, 0], 10));   // Anschluss an die Nut
-      sg.push(box(3.2, yKap - yR1 + 4, 3.2, xk, (yKap + yR1 + 4) / 2, 0));
-    }
-    mesh(pKap, merge(kg)); mesh(pSlot, merge(sg));
-  }
+  // Mikrobohrungen an der hohen Kante
+  const xMB = SX / 2 - 6 - 2;                                 // 2 mm vor der Distanzleiste
+  const pMB = part("microholes", "Mikrobohrungen Ø 0,3 mm an der hohen Kante (v9)", "5 lasergebohrte Löcher Ø 0,3 mm durch die Sinterplatte, 2 mm vor der Distanzleiste an der hohen Schmalseite, Abstand 25 mm (im Modell stark vergrößert). Dort sammelt sich die Luft, die die Neigung unter dem Sinter entlangschiebt. Luft dringt ab ≈ 600 Pa ein; beim Fluten liegen ≈ 1,7 kPa an. Am Sinter vorbei fließen nur ≈ 2 % des Stroms (≈ 2 mL/min je Bohrung), und zwar an der Schmalseite neben den Rahmenholmen, nicht unter einem Film. Grundlage: Sinterwiderstand aus COMSOL M4 (Durchlässigkeit angenommen) – mit dem Datenblatt nachrechnen. Zusätzlich: Im Normalbetrieb ist der Sinter nach der überkritischen Trocknung trocken, dann entweicht die Luft schon durch die Poren; Restgas zeigt der Steifigkeitstest S0d (≈ 2,3 bar/mL).", 0xd0402a);
+  mesh(pMB, merge([-50, -25, 0, 25, 50].map((z) => cyl(1.1, 5.6, "y", [xMB, 42 + tiltY(xMB), z], 8))));
   // Lanze B1
   // Lanze B1: wie N2 – gerades Sinterrohr, Rohrbögen nach unten, Überwurfmuttern von oben in den Bodenflansch
   const pB1 = part("b1", "Lanze B1 in der Sammelrinne (Zulauf unten)", "Gerades Sinterrohr Ø 12 mm in der Sammelrinne des Bodenflanschs, unterhalb der Flanschoberkante – das Plenum darüber bleibt frei. An beiden Enden Vollrohr-Bögen senkrecht nach unten in zwei Flanschbohrungen: links Zulauf B1, rechts Spülausgang B1-Sp. Eingesetzt wird sie von oben bei ausgebauter Kassette, Sinter- und Lochplatte, mit je einer Überwurfmutter und FFKM-O-Ring (Dichtung im Druckraum, ein Leck wäre nur ein Bypass ins Plenum). Zulauf von unten für Fluten, Aufwärtsschritte und CO₂ in S6.", 0x4f86c6);
@@ -675,11 +651,11 @@
     ["N2", () => [groups.lid[0] - 90, H + CONE + TL + 136 + lidLift, 0]],
     ["N2-Sp", () => [groups.lid[0] + 90, H + CONE + TL + 136 + lidLift, 0]],
     ["6 Filme", () => [-40, FY0 + FH - 20 + casLift, -45]],
-    ["Sinterplatte", () => [-60, 46 + roofY(-60), -20]],
-    ["Lochplatte", () => [75, 31 + roofY(75), 20]],
-    ["Sammelnut", () => [-(SX / 2 - 4), yR0 + 4, -40]],
-    ["Kapillare in Wandnut", () => [-(SX / 2 + 2), 180, 0]],
-    ["Auslass über den Filmen", () => [-(SX / 2 + 2), yKap + 4, 0]],
+    ["Sinterplatte (2° geneigt)", () => [-10, 46 + tiltY(-10), -20]],
+    ["Lochplatte", () => [75, 31 + tiltY(75), 20]],
+    ["Mikrobohrungen (hohe Kante)", () => [xMB, 48 + tiltY(xMB), -25]],
+    ["tiefe Seite", () => [-(SX / 2 - 3), 30 + tiltY(-95), -55]],
+    ["hohe Seite", () => [SX / 2 - 3, 56 + tiltY(95), -55]],
     ["Lanze B1 (Sinterrohr)", () => [-60, -16, 0]],
     ["B1", () => [-90, -TB - 80, 0]],
     ["B1-Sp", () => [90, -TB - 80, 0]],
