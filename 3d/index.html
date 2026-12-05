@@ -266,8 +266,8 @@
   // Mikrobohrungen nur entlang der hohen Kante. Die Kassette bleibt senkrecht.
   const TILT = Math.tan(2 * Math.PI / 180);
   const tiltY = (x) => TILT * x;
-  function tiltSlab(x0, x1, yb, t) {                       // ebene Platte über die volle Schachttiefe, Unterkante yb + tiltY(x)
-    const g = new Geo(), z0 = -SZ / 2, z1 = SZ / 2;
+  function tiltSlab(x0, x1, yb, t, z0 = -SZ / 2, z1 = SZ / 2) {   // ebene Platte, Unterkante yb + tiltY(x)
+    const g = new Geo();
     const A = [x0, yb + tiltY(x0), z0], B = [x1, yb + tiltY(x1), z0], C = [x1, yb + tiltY(x1), z1], D = [x0, yb + tiltY(x0), z1];
     const up = (q) => [q[0], q[1] + t, q[2]];
     g.quad(A, B, C, D); g.quad(up(D), up(C), up(B), up(A));
@@ -281,9 +281,10 @@
   const holes = [];
   for (let r = 0; r < 7; r++) for (let k = 0; k < 9; k++) { const xh = -80 + k * 20; holes.push(cyl(2.4, 4.6, "y", [xh, 28 + tiltY(xh), (r - 3) * 18], 8)); }
   mesh(pHole, merge(holes));
-  // Sinterplatte
+  // Sinterplatte (ringsum 1,2 / 1,4 mm FFKM-Randdichtung)
+  const XSI = SX / 2 - 6 - 1.2, ZSI = SZ / 2 - 1.4;
   const pSinter = part("sinter", "Sinterplatte D-08b (Strahlbrecher, eben, 2° geneigt, v9)", "10 mm über der Lochplatte. Löst die kleinen Strahlen aus den Bohrungen auf, damit sie in reinem CO₂ nicht bis an die Filmunterkante reichen. Zugleich letzter Partikelfilter; herausnehmbar und mit warmem Wasser reinigbar. [v9] Eine ebene Platte ohne Naht, um ihre Mitte um 2° geneigt eingebaut (Auflagen an den Schmalseiten unterschiedlich hoch). Oberkante: tiefe Seite 41,1 mm, Mitte 44,5 mm, hohe Seite 47,9 mm – damit bleibt die hohe Kante unter der Fußauflage der Kassette (51 mm). Abstand zur Rahmenunterkante 17 → 10 mm. Beim Fluten benetzt die Flüssigkeit zuerst die tiefe Seite und schiebt die Luft unter der Schräge zur hohen Kante, wo die Mikrobohrungen sitzen.", 0x8d969f);
-  mesh(pSinter, tiltSlab(-SX / 2 + 6, SX / 2 - 6, 39.5, 5));
+  mesh(pSinter, tiltSlab(-XSI, XSI, 39.5, 5, -ZSI, ZSI));
   // Distanz- und Auflageleisten an den Schmalseiten (unterschiedlich hoch → Neigung)
   const pSup = part("supp", "Auflage- und Distanzleisten (Schmalseiten)", "Je Schmalseite eine Auflageleiste für die Lochplatte und darauf eine Distanzleiste 10 mm für die Sinterplatte, 6 mm breit, über die ganze Schachttiefe. Auf der hohen Seite sind beide 6,8 mm höher als auf der tiefen – so entsteht die Neigung ohne Schweißnaht oder Biegung. Die Distanzleiste auf der hohen Seite bildet die Wand, an der sich die Luft unter dem Sinter sammelt.", 0x6e7a87);
   {
@@ -296,9 +297,29 @@
     mesh(pSup, merge(sg));
   }
   // Mikrobohrungen an der hohen Kante
-  const xMB = SX / 2 - 6 - 0.6;                               // bündig an der Distanzleiste (höchster Punkt)
-  const pMB = part("microholes", "Mikrobohrungen Ø 0,3 mm an der hohen Kante (v9)", "5 lasergebohrte Löcher Ø 0,3 mm durch die Sinterplatte, bündig an der Distanzleiste der hohen Schmalseite (dort ist der höchste Punkt), Abstand 25 mm (im Modell stark vergrößert). Dort sammelt sich die Luft, die die Neigung unter dem Sinter entlangschiebt. Luft dringt ab ≈ 600 Pa ein; beim Fluten liegen ≈ 1,7 kPa an. Am Sinter vorbei fließen nur ≈ 2 % des Stroms (≈ 2 mL/min je Bohrung), und zwar an der Schmalseite neben den Rahmenholmen, nicht unter einem Film. Grundlage: Sinterwiderstand aus COMSOL M4 (Durchlässigkeit angenommen) – mit dem Datenblatt nachrechnen. Zusätzlich: Im Normalbetrieb ist der Sinter nach der überkritischen Trocknung trocken, dann entweicht die Luft schon durch die Poren; Restgas zeigt der Steifigkeitstest S0d (≈ 2,3 bar/mL). COMSOL M5 (2D, nasser Sinter als ungünstigster Fall): Bei 1–3° Neigung wird die Luft vollständig zu den Bohrungen geschoben (Rest ≈ 1 mL direkt an den Bohrungen, weiter abnehmend); ohne Neigung bleiben bei 60–90° Kontaktwinkel ≈ 15–28 mL dauerhaft unter dem Sinter.", 0xd0402a);
+  const xMB = XSI - 0.6;                                      // bündig an der Randdichtung vor der Distanzleiste (höchster Punkt)
+  const pMB = part("microholes", "Mikrobohrungen Ø 0,3 mm an der hohen Kante (v9)", "5 lasergebohrte Löcher Ø 0,3 mm durch die Sinterplatte, bündig an der Randdichtung vor der Distanzleiste der hohen Schmalseite (dort ist der höchste Punkt), Abstand 25 mm (im Modell stark vergrößert). Dort sammelt sich die Luft, die die Neigung unter dem Sinter entlangschiebt. Luft dringt ab ≈ 600 Pa ein; beim Fluten liegen ≈ 1,7 kPa an. Am Sinter vorbei fließen nur ≈ 2 % des Stroms (≈ 2 mL/min je Bohrung), und zwar an der Schmalseite neben den Rahmenholmen, nicht unter einem Film. Grundlage: Sinterwiderstand aus COMSOL M4 (Durchlässigkeit angenommen) – mit dem Datenblatt nachrechnen. Zusätzlich: Im Normalbetrieb ist der Sinter nach der überkritischen Trocknung trocken, dann entweicht die Luft schon durch die Poren; Restgas zeigt der Steifigkeitstest S0d (≈ 2,3 bar/mL). COMSOL M5 (2D, nasser Sinter als ungünstigster Fall): Bei 1–3° Neigung wird die Luft vollständig zu den Bohrungen geschoben (Rest ≈ 1 mL direkt an den Bohrungen, weiter abnehmend); ohne Neigung bleiben bei 60–90° Kontaktwinkel ≈ 15–28 mL dauerhaft unter dem Sinter.", 0xd0402a);
   mesh(pMB, merge([-50, -25, 0, 25, 50].map((z) => cyl(1.1, 5.6, "y", [xMB, 42 + tiltY(xMB), z], 8))));
+
+  // [v9] Entlüftungslöcher der Lochplatte an der hohen Kante (Gegenprüfung: 2-mm-Löcher halten ein Luftpolster mit ≈ 80–100 Pa Eindringdruck)
+  const pLV = part("lochvent", "Entlüftungslöcher Ø 4 mm in der Lochplatte (hohe Kante, v9)", "5 Löcher Ø 4 mm an der hohen Kante der Lochplatte, vor der Auflageleiste, Abstand 25 mm. Die 2-mm-Verteilerlöcher brauchen ≈ 80–100 Pa, damit Luft eindringt; das Luftpolster unter der Lochplatte liefert durch Auftrieb nur ≈ 80 Pa, der Druckverlust der Löcher ist ≈ 7 Pa. Ohne größere Löcher kann unter der Lochplatte ein Polster stehen bleiben (Hinweis aus der Gegenprüfung; das 2D-Modell M1 mit Schlitzen hat es nicht gezeigt). Ø 4 mm: Eindringdruck ≈ 50 Pa. Die Neigung führt die Luft unter der Lochplatte zu diesen Löchern. Für die Verteilung unkritisch, weil der Sinter (≈ 3 kPa) den Strom ausgleicht.", 0x2b3540);
+  mesh(pLV, merge([-50, -25, 0, 25, 50].map((z) => cyl(2, 4.6, "y", [SX / 2 - 6 - 3.5, 28 + tiltY(SX / 2 - 9.5), z], 12))));
+  // Randdichtung und Niederhalterahmen der Sinterplatte
+  const pSeal = part("sseal", "Randdichtung der Sinterplatte (FFKM, v9)", "Die Sinterplatte ist ringsum mit einer FFKM-Flachdichtung (1,2–1,4 mm) eingefasst, die gegen Wand und Distanzleisten presst. Grund (Gegenprüfung): Schon ein Randspalt von ≈ 30 µm ließe mehr Flüssigkeit am Sinter vorbei als die Mikrobohrungen (2 % bei 27 µm, 50 % bei ≈ 100 µm). Passungsspiel reicht nicht.", 0x1d1f24);
+  mesh(pSeal, merge([
+    tiltSlab(-SX / 2 + 6, SX / 2 - 6, 39.5, 5, ZSI, SZ / 2 - 0.05), tiltSlab(-SX / 2 + 6, SX / 2 - 6, 39.5, 5, -SZ / 2 + 0.05, -ZSI),
+    tiltSlab(XSI, SX / 2 - 6, 39.5, 5, -ZSI, ZSI), tiltSlab(-SX / 2 + 6, -XSI, 39.5, 5, -ZSI, ZSI)]));
+  const pHold = part("hold", "Niederhalterahmen der Sinterplatte (v9)", "Rahmen aus 1.4404, 2,5 mm dick: zwei Leisten 4 mm breit entlang der Längswände über dem Sinterrand und Querstücke über den Distanzleisten, dort mit je 3 Schrauben M3 verschraubt. Grund (Gegenprüfung): Beim Fluten drückt der Druckverlust (≈ 3 kPa auf 0,025 m²) die Platte mit ≈ 72 N nach oben, sie wiegt nur ≈ 6 N. Der Rahmen presst zugleich die Randdichtung. Die Längsleisten liegen über den Außenspalten (an keinem Film), die Mikrobohrungen und die hohe Kante bleiben frei. Oberkante an der hohen Seite 50,4 mm – unter der Fußauflage der Kassette (51 mm).", 0x9aa3ad);
+  {
+    const hg = [];
+    for (const sz of [-1, 1]) hg.push(tiltSlab(-SX / 2 + 0.3, SX / 2 - 0.3, 44.5, 2.5, sz > 0 ? SZ / 2 - 4.3 : -SZ / 2 + 0.3, sz > 0 ? SZ / 2 - 0.3 : -SZ / 2 + 4.3));
+    for (const sx of [-1, 1]) {
+      const x0 = sx > 0 ? SX / 2 - 5.8 : -SX / 2 + 0.3, x1 = sx > 0 ? SX / 2 - 0.3 : -SX / 2 + 5.8;
+      hg.push(tiltSlab(x0, x1, 44.5, 2.5, -SZ / 2 + 4.3, SZ / 2 - 4.3));
+      for (const z of [-40, 0, 40]) hg.push(cyl(2.6, 1.6, "y", [sx * (SX / 2 - 3), 47.8 + tiltY(sx * (SX / 2 - 3)), z], 10));
+    }
+    mesh(pHold, merge(hg));
+  }
   // Lanze B1
   // Lanze B1: wie N2 – gerades Sinterrohr, Rohrbögen nach unten, Überwurfmuttern von oben in den Bodenflansch
   const pB1 = part("b1", "Lanze B1 in der Sammelrinne (Zulauf unten)", "Gerades Sinterrohr Ø 12 mm in der Sammelrinne des Bodenflanschs, unterhalb der Flanschoberkante – das Plenum darüber bleibt frei. An beiden Enden Vollrohr-Bögen senkrecht nach unten in zwei Flanschbohrungen: links Zulauf B1, rechts Spülausgang B1-Sp. Eingesetzt wird sie von oben bei ausgebauter Kassette, Sinter- und Lochplatte, mit je einer Überwurfmutter und FFKM-O-Ring (Dichtung im Druckraum, ein Leck wäre nur ein Bypass ins Plenum). Zulauf von unten für Fluten, Aufwärtsschritte und CO₂ in S6.", 0x4f86c6);
@@ -654,6 +675,8 @@
     ["Sinterplatte (2° geneigt)", () => [-10, 46 + tiltY(-10), -20]],
     ["Lochplatte", () => [75, 31 + tiltY(75), 20]],
     ["Mikrobohrungen (hohe Kante)", () => [xMB, 48 + tiltY(xMB), -25]],
+    ["Niederhalter", () => [-40, 49 + tiltY(-40), -61]],
+    ["Entlüftungslöcher Lochplatte", () => [SX / 2 - 9.5, 31 + tiltY(88), -50]],
     ["tiefe Seite", () => [-(SX / 2 - 3), 30 + tiltY(-95), -55]],
     ["hohe Seite", () => [SX / 2 - 3, 56 + tiltY(95), -55]],
     ["Lanze B1 (Sinterrohr)", () => [-60, -16, 0]],
