@@ -198,6 +198,7 @@
       !(v.XV408 && (p > 0.1 || !(st.flags.films === "trocken" || st.flags.cleaning))), !!v.XV408);
     chk("XV-301", "Nachfüllen P-301 (XV-301) nur bei geschlossenem XV-T-ein", !(v.XV301 && v.XVTIN), !!v.XV301);
     chk("XV-409", "Kondensatablass XV-409 nur drucklos und bei geschlossenem XV-406", !(v.XV409 && v.XV406), !!v.XV409);
+    chk("XV-V1", "[v9] Sinter-Entlüftung XV-V1 nur bei ≤ 4 bar offen (Fluten, Entlüften, Reinigung)", !(v.XVV1 && p > 4), !!v.XVV1 || p > 4);
     chk("XV-404", "Gasdämpfer XV-404 vor S5 zu (über 4 bar geschlossen)", !(v.XV404 && p > 4), !!v.XV404 || p > 4);
     chk("XV-413", "Medienweiche Ausgang 3 (Reserve) gesperrt", !v.XV413, !!v.XV413);
     const etohToChamber = st.inflowComp && st.inflowComp.EtOH > 0.001;

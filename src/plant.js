@@ -100,6 +100,7 @@
   add({ id: "PB2", type: "port", dir: "out", x: 720, y: 650, tag: "B2", short: "tiefster Punkt", name: "Stutzen B2 tiefster Punkt (Auslass unten)" });
   add({ id: "PN2S", type: "port", dir: "out", x: 790, y: 270, tag: "N2-Sp", short: "Lanzenspülung", name: "[v9] Spülausgang der Lanze N2 im Deckel" });
   add({ id: "PB1S", type: "port", dir: "out", x: 790, y: 650, tag: "B1-Sp", short: "Lanzenspülung", name: "Spülausgang der Lanze B1" });
+  add({ id: "PSE", type: "port", dir: "out", x: 828, y: 622, tag: "SE", short: "", name: "[v9] Stutzen SE: Sinter-Entlüftung (Hochpunkt unter der Sinterplatte, beide Längswände)", lp: "none" });
 
   // ---------------- Auslass Hochdruck ----------------
   add({ id: "IB1", type: "block", x: 720, y: 200, w: 80, h: 30, tag: "IB-1", short: "Instrumentenblock", name: "Instrumentenblock IB-1: PT-001, PT-003, PSH-001 (105 bar), PSH-002a (5 bar)", lp: "none" });
@@ -111,6 +112,7 @@
   add({ id: "XVTAUS", type: "valve", x: 850, y: 200, tag: "XV-T-aus", short: "Auslass oben", name: "Kugelhahn Auslass oben (stromlos zu, pneumatisch, Stellungsmeldung)", lp: "t" });
   add({ id: "QS402", type: "instr", x: 905, y: 200, tag: "QS-402", short: "Blasensensor", name: "Blasensensor Ultraschall in der Entlüftung", lp: "b" });
   add({ id: "XVL2", type: "valve", x: 875, y: 290, tag: "XV-L2", short: "Lanzensp. oben", name: "Kugelhahn Lanzenspülung oben", lp: "b" });
+  add({ id: "XVV1", type: "valve", x: 880, y: 565, tag: "XV-V1", short: "Sinter-Entl.", name: "[v9] Kugelhahn Sinter-Entlüftung (stromlos zu, pneumatisch, Stellungsmeldung) – nur beim Fluten und Entlüften offen", lp: "t" });
   add({ id: "XVL1", type: "valve", x: 875, y: 630, tag: "XV-L1", short: "Lanzensp. unten", name: "Kugelhahn Lanzenspülung unten", lp: "t" });
   add({ id: "XVBAUS", type: "valve", x: 850, y: 720, tag: "XV-B-aus", short: "Auslass unten", name: "Kugelhahn Auslass unten (stromlos zu, pneumatisch, Stellungsmeldung)", lp: "b" });
   add({ id: "MK_BPt", type: "marker", x: 960, y: 760, short: "← Bypass", name: "Verbinder: Vorspül-Bypass aus dem Zulauf" });
@@ -206,6 +208,7 @@
   pipe("IB1", "XVTAUS"); pipe("XVTAUS", "QS402"); pipe("QS402", "AVB", [[960, 200]]);
   pipe("PN2S", "XVL2", [[790, 253], [848, 253], [848, 290]]); pipe("XVL2", "AVB", [[930, 290], [930, 440]]);
   pipe("PB1S", "XVL1", [[790, 672], [848, 672], [848, 630]]); pipe("XVL1", "AVB", [[930, 630], [930, 480]]);
+  pipe("PSE", "XVV1", [[838, 622], [838, 565]]); pipe("XVV1", "AVB", [[920, 565], [920, 460]]);
   pipe("PB2", "XVBAUS", [[720, 720]]); pipe("XVBAUS", "AVB", [[960, 720]]);
   pipe("MK_BPt", "AVB", [[985, 760], [985, 505]]);
   pipe("AVB", "TRV401", [], { stub: true });

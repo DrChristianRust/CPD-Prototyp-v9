@@ -85,8 +85,8 @@
     const qFill = P.fill_v * Q_RISE;
     step({
       id: "S0b", group: "S0 Beladen", title: "Startgemisch von unten einfluten", dur: r1((1.1 * VK) / qFill),
-      desc: `[v8] Dosierpumpe A fördert Startgemisch (${fmt(qFill, 2)} L/min) über Mischer, Vorlauf-Wärmeübertrager und Filter zur Lanze B1. Der Spiegel steigt mit ${fmt(P.fill_v, 2)} mm/s. Die verdrängte Luft geht drucklos über N1, den Flüssigpfad und den Ablass-Bypass XV-408 in den Abfall F1 [Annahme, prüfen].`,
-      open: ["MVA_ST", ...FEED, ...UP_LIQ, "XV408", "XV411"], regs: { PCV402: "offen" },
+      desc: `[v8] Dosierpumpe A fördert Startgemisch (${fmt(qFill, 2)} L/min) über Mischer, Vorlauf-Wärmeübertrager und Filter zur Lanze B1. Der Spiegel steigt mit ${fmt(P.fill_v, 2)} mm/s. Die verdrängte Luft geht drucklos über N1, den Flüssigpfad und den Ablass-Bypass XV-408 in den Abfall F1 [Annahme, prüfen]. [v9] Die Sinter-Entlüftung XV-V1 ist offen: Luft unter der dachförmigen Sinterplatte entweicht über die Entlüftungsnuten an den Längswänden (SE) zum Sammler, auch wenn der Sinter schon benetzt ist.`,
+      open: ["MVA_ST", ...FEED, ...UP_LIQ, "XVV1", "XV408", "XV411"], regs: { PCV402: "offen" },
       pumps: { P201: { q: qFill } },
       chamber: { to: "start", dir: "up", p: [0, 0.1], T: 25, front: 0.92, bt: [0.88, 1] },
       temper: { set: 25, mode: "halten", A: "oben", B: "oben" },
@@ -96,8 +96,8 @@
     });
     step({
       id: "S0c", group: "S0 Beladen", title: "Entlüften und Druck auf 2 bar", dur: 15,
-      desc: "XV-408 schließt, der Niederdruck-Gegendruckregler PCV-401 hält 2 bar. Mit kleinem Durchfluss weiter entlüften, bis der Blasensensor QS-402 5 min frei meldet. [v9] XV-L2 ist mit offen: Die Lanze N2 sitzt jetzt im Deckel, oberhalb des Spiegels beim Fluten – über ihren Spülausgang wird die Luft aus der Lanze mit verdrängt.",
-      open: ["MVA_ST", ...FEED, ...UP_LIQ, "XVL2", "XV411"], regs: LIQ_REGS,
+      desc: "XV-408 schließt, der Niederdruck-Gegendruckregler PCV-401 hält 2 bar. Mit kleinem Durchfluss weiter entlüften, bis der Blasensensor QS-402 5 min frei meldet. [v9] XV-L2 ist mit offen: Die Lanze N2 sitzt jetzt im Deckel, oberhalb des Spiegels beim Fluten – über ihren Spülausgang wird die Luft aus der Lanze mit verdrängt. Ebenso bleibt die Sinter-Entlüftung XV-V1 offen, bis der Blasensensor frei meldet; danach schließt sie und bleibt bis zum Ende zu.",
+      open: ["MVA_ST", ...FEED, ...UP_LIQ, "XVL2", "XVV1", "XV411"], regs: LIQ_REGS,
       pumps: { P201: { q: 0.08 } },
       chamber: { to: "start", dir: "none", p: [0.1, 2], T: 25 },
       temper: { set: 25, mode: "halten", A: "oben", B: "oben" },
@@ -498,8 +498,8 @@
     });
     step({
       id: "R2", group: "Reinigung · DI-Wasser", title: "Lanzen, Äste und Probenahme mit DI-Wasser spülen", dur: 12,
-      desc: "Zulauf weiter über B1. Zusätzlich die Spülausgänge der Lanzen (XV-L1/XV-L2), den Ast B2 (XV-B-aus) und die Probenahme HV-401 öffnen, damit keine ruhenden Abschnitte mit Resten bleiben.",
-      open: ["MVA_DI", ...FEED, "XVBIN", "XVL1", "XVL2", "XVBAUS", ...OUT_UP, "HV401", "XV411"], regs: { PCV402: "offen" },
+      desc: "Zulauf weiter über B1. Zusätzlich die Spülausgänge der Lanzen (XV-L1/XV-L2), die Sinter-Entlüftung (XV-V1), den Ast B2 (XV-B-aus) und die Probenahme HV-401 öffnen, damit keine ruhenden Abschnitte mit Resten bleiben.",
+      open: ["MVA_DI", ...FEED, "XVBIN", "XVL1", "XVL2", "XVV1", "XVBAUS", ...OUT_UP, "HV401", "XV411"], regs: { PCV402: "offen" },
       pumps: { P201: { q } },
       chamber: { to: "water", dir: "none", p: 0.05, T: P.cl_T },
       temper: { set: P.cl_T + 0.5, mode: "halten", A: "oben", B: "oben" },

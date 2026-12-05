@@ -262,16 +262,71 @@
     ]));
     pFl.floorY = floorY;
   }
-  // Lochplatte mit 7 Lochreihen
-  const pLoch = part("loch", "Lochplatte D-08", "7 Lochreihen genau unter den Spaltmitten. Ihr Widerstand ist ≥ 10-mal größer als der der Spalte – so verteilt sich der Strom gleichmäßig auf alle Spalte, Fertigungstoleranzen gleichen sich aus.", 0xa4afba);
-  mesh(pLoch, box(SX, 4, SZ, 0, 28, 0));
+  // [v9] Variante A: Lochplatte und Sinterplatte flach dachförmig – tief in der Mitte (über B1), hoch an den Längswänden
+  const RS = 6;                                            // Anstieg zur Wand (überhöht; real ≈ 3 mm bei 3°)
+  const ZS = 55;                                           // Sinterplatte bis |z| = 55, außen die Randleisten
+  const roofY = (z) => RS * Math.min(1, Math.abs(z) / (SZ / 2));
+  // Platte zwischen x0..x1, z0..z1 (z0, z1 gleiches Vorzeichen), Unterkante yb + roofY(z), Dicke t
+  function roofSlab(x0, x1, z0, z1, yb, t) {
+    const g = new Geo(), y = (z) => yb + roofY(z);
+    const A = [x0, y(z0), z0], B = [x1, y(z0), z0], C = [x1, y(z1), z1], D = [x0, y(z1), z1];
+    const up = (q) => [q[0], q[1] + t, q[2]];
+    g.quad(A, B, C, D); g.quad(up(D), up(C), up(B), up(A));
+    g.quad(A, D, up(D), up(A)); g.quad(B, up(B), up(C), C);
+    g.quad(A, up(A), up(B), B); g.quad(D, C, up(C), up(D));
+    return g;
+  }
+  const pLoch = part("loch", "Lochplatte D-08 (dachförmig, v9)", "7 Lochreihen genau unter den Spaltmitten. Ihr Widerstand ist ≥ 10-mal größer als der der Spalte – so verteilt sich der Strom gleichmäßig auf alle Spalte, Fertigungstoleranzen gleichen sich aus. [v9] Flach dachförmig eingebaut: tief in der Mitte über der Lanze B1, zu den beiden Längswänden um ≈ 3° ansteigend (im Modell überhöht), parallel zur Sinterplatte – der Zwischenraum bleibt überall 10 mm hoch.", 0xa4afba);
+  mesh(pLoch, merge([roofSlab(-SX / 2, SX / 2, 0, -SZ / 2, 26, 4), roofSlab(-SX / 2, SX / 2, 0, SZ / 2, 26, 4)]));
   const pHole = part("holes", "Bohrungen der Lochplatte", "Je eine Lochreihe genau unter jeder Spaltmitte (7 Spalte bei 6 Filmen).", 0x2b3540, { legend: false });
   const holes = [];
-  for (let r = 0; r < 7; r++) for (let k = 0; k < 9; k++) holes.push(cyl(2.4, 4.6, "y", [-80 + k * 20, 28, (r - 3) * 18], 8));
+  for (let r = 0; r < 7; r++) for (let k = 0; k < 9; k++) { const zh = (r - 3) * 18; holes.push(cyl(2.4, 4.6, "y", [-80 + k * 20, 28 + roofY(zh), zh], 8)); }
   mesh(pHole, merge(holes));
   // Sinterplatte
-  const pSinter = part("sinter", "Sinterplatte D-08b (Strahlbrecher)", "10 mm über der Lochplatte. Löst die kleinen Strahlen aus den Bohrungen auf, damit sie in reinem CO₂ nicht bis an die Filmunterkante reichen. Zugleich letzter Partikelfilter; herausnehmbar und mit warmem Wasser reinigbar.", 0x8d969f);
-  mesh(pSinter, box(SX, 5, SZ, 0, 42, 0));
+  const pSinter = part("sinter", "Sinterplatte D-08b (Strahlbrecher, dachförmig, v9)", "10 mm über der Lochplatte. Löst die kleinen Strahlen aus den Bohrungen auf, damit sie in reinem CO₂ nicht bis an die Filmunterkante reichen. Zugleich letzter Partikelfilter; herausnehmbar und mit warmem Wasser reinigbar. [v9] Zwei Hälften, flach dachförmig: Die Unterseite steigt von der Mitte zu den Längswänden an. So wandert Luft, die beim Fluten unter der Platte bleibt, zum Rand in die Entlüftungsnuten der Randleisten – auch wenn der Sinter schon benetzt ist und keine Luft mehr durchlässt (Blasenpunkt ≈ 0,1 bar). Funktion als Strahlbrecher unverändert, weil die Entlüftung im Betrieb geschlossen ist.", 0x8d969f);
+  mesh(pSinter, merge([roofSlab(-SX / 2, SX / 2, 0, -ZS, 39.5, 5), roofSlab(-SX / 2, SX / 2, 0, ZS, 39.5, 5)]));
+  // Randleisten mit Entlüftungsnut (wie die Lanzennut im Deckel, nur nach oben offen in die Leiste gefräst)
+  const yR0 = 39.5 + roofY(ZS), yR1 = yR0 + 9;            // Leiste: Unterkante = Sinterunterkante am Rand
+  const xV = 70, gz0 = ZS + 1.5, gz1 = SZ / 2 - 1.5;       // Lage des Entlüftungsrohrs, Nutbreite in z
+  const grooveY = (x) => yR0 + 2 + 4 * Math.min(1, (x + SX / 2) / (xV + SX / 2));   // Nutdecke steigt zum Rohr an
+  const pRand = part("rand", "Randleisten mit Entlüftungsnut (Variante A, v9)", "Zwei Leisten aus 1.4404 an den Längswänden, zwischen Sinterplatte und Wand (8 mm breit), tragen den Sinterrand. In ihrer Unterseite ist eine Nut 5 mm breit gefräst, deren Decke höher liegt als die Sinterunterkante und zum Entlüftungsrohr hin ansteigt (≈ 2 → 6 mm). Luft unter dem Sinter läuft am Dach entlang zur Wand, steigt in die Nut und von dort zum Rohr. Die Leisten liegen über den Außenspalten zwischen Wand und äußerstem Rahmen – nicht unter einem Film.", 0x7d8896);
+  const pGroove = part("vgroove", "Entlüftungsnut (Decke)", pRand.desc, 0x1f2a36, { legend: false });
+  pGroove.link = pRand;
+  {
+    const rg = [], gg = new Geo(), NX = 24;
+    for (const sz of [-1, 1]) {
+      const zIn = sz * ZS, zOut = sz * SZ / 2, za = sz * gz0, zb = sz * gz1;
+      rg.push(box(SX, yR1 - yR0, 1.5, 0, (yR0 + yR1) / 2, (zIn + za) / 2));     // innere Nutwand
+      rg.push(box(SX, yR1 - yR0, 1.5, 0, (yR0 + yR1) / 2, (zb + zOut) / 2));    // äußere Nutwand
+      rg.push(box(SX, yR1 - (yR0 + 6.2), Math.abs(zb - za), 0, (yR1 + yR0 + 6.2) / 2, (za + zb) / 2));  // über der Nut
+      for (let i = 0; i < NX; i++) {
+        const x0 = -SX / 2 + (SX * i) / NX, x1 = -SX / 2 + (SX * (i + 1)) / NX;
+        gg.quad([x0, grooveY(x0), za], [x1, grooveY(x1), za], [x1, grooveY(x1), zb], [x0, grooveY(x0), zb]);
+        for (const zz of [za, zb]) gg.quad([x0, grooveY(x0), zz], [x1, grooveY(x1), zz], [x1, yR0 + 6.2, zz], [x0, yR0 + 6.2, zz]);
+      }
+    }
+    mesh(pRand, merge(rg)); mesh(pGroove, gg);
+  }
+  // Entlüftungsrohre: vom Hochpunkt der Nut senkrecht nach unten durch Lochplatte, Plenum und Bodenflansch (keine Bohrung in den Seitenwänden)
+  const pVent = part("vent", "Entlüftungsrohre SE und XV-V1 (Variante A, v9)", "Je ein Rohr Ø 6 × 1 mm (1.4404) beginnt am höchsten Punkt jeder Entlüftungsnut und führt senkrecht nach unten durch Lochplatte, Plenum und Bodenflansch – wie die Lanzen mit Überwurfmutter und FFKM-O-Ring von oben eingesetzt. So bleiben die Seitenwände ohne Bohrungen und die Temperierplatten liegen durchgehend an. Unter dem Flansch werden beide Rohre zusammengeführt (Stutzen SE) und gehen über den Kugelhahn XV-V1 (PS 120 bar, stromlos zu) zum Sammler AVB-401. XV-V1 ist nur beim Fluten (S0b) und Entlüften (S0c) offen und schließt vor dem Steifigkeitstest; im übrigen Prozess strömt alles wieder durch den Sinter. Die Leitung wird in der Reinigung mitgespült.", 0x2e8b57);
+  const pValve = part("xvv1", "Kugelhahn XV-V1 Sinter-Entlüftung", pVent.desc, 0xd08a2a, { legend: false, clip: false });
+  pValve.link = pVent;
+  {
+    const yTop = grooveY(xV), yOut = -TB - 75, vg = [], ng = [];
+    for (const sz of [-1, 1]) {
+      const zv = sz * (gz0 + gz1) / 2;
+      vg.push(cyl(3, yTop - yOut, "y", [xV, (yTop + yOut) / 2, zv], 12));
+      ng.push(cyl(6, 6, "y", [xV, 3, zv], 6));
+      const pts = []; for (let i = 0; i <= 8; i++) { const t = (i / 8) * Math.PI / 2; pts.push([xV, yOut - 8 * Math.sin(t), zv - sz * 8 * (1 - Math.cos(t))]); }
+      vg.push(tube(pts, 3, 10));
+    }
+    const zE = (gz0 + gz1) / 2 - 8;
+    vg.push(cyl(3, 2 * zE, "z", [xV, yOut - 8, 0], 12));                                  // Sammelstück unter dem Flansch
+    vg.push(cyl(3, 60, "x", [xV + 30, yOut - 8, 0], 12));                                // weiter zu XV-V1
+    vg.push(cyl(3, 50, "x", [xV + 115, yOut - 8, 0], 12));                               // → Sammler
+    mesh(pVent, merge(vg.concat(ng)));
+    mesh(pValve, merge([box(22, 18, 18, xV + 75, yOut - 8, 0), cyl(2.5, 16, "y", [xV + 75, yOut + 9, 0], 8), box(26, 4, 8, xV + 75, yOut + 18, 0)]));
+  }
   // Lanze B1
   // Lanze B1: wie N2 – gerades Sinterrohr, Rohrbögen nach unten, Überwurfmuttern von oben in den Bodenflansch
   const pB1 = part("b1", "Lanze B1 in der Sammelrinne (Zulauf unten)", "Gerades Sinterrohr Ø 12 mm in der Sammelrinne des Bodenflanschs, unterhalb der Flanschoberkante – das Plenum darüber bleibt frei. An beiden Enden Vollrohr-Bögen senkrecht nach unten in zwei Flanschbohrungen: links Zulauf B1, rechts Spülausgang B1-Sp. Eingesetzt wird sie von oben bei ausgebauter Kassette, Sinter- und Lochplatte, mit je einer Überwurfmutter und FFKM-O-Ring (Dichtung im Druckraum, ein Leck wäre nur ein Bypass ins Plenum). Zulauf von unten für Fluten, Aufwärtsschritte und CO₂ in S6.", 0x4f86c6);
@@ -624,8 +679,11 @@
     ["N2", () => [groups.lid[0] - 90, H + CONE + TL + 136 + lidLift, 0]],
     ["N2-Sp", () => [groups.lid[0] + 90, H + CONE + TL + 136 + lidLift, 0]],
     ["6 Filme", () => [-40, FY0 + FH - 20 + casLift, -45]],
-    ["Sinterplatte", () => [-60, 46, -20]],
-    ["Lochplatte", () => [75, 31, 20]],
+    ["Sinterplatte", () => [-60, 46 + roofY(-20), -20]],
+    ["Lochplatte", () => [75, 31 + roofY(20), 20]],
+    ["Entlüftungsnut", () => [-40, yR0 + 4, -(gz0 + gz1) / 2]],
+    ["SE", () => [xV - 18, -TB - 95, -40]],
+    ["XV-V1", () => [xV + 75, -TB - 50, 0]],
     ["Lanze B1 (Sinterrohr)", () => [-60, -16, 0]],
     ["B1", () => [-90, -TB - 80, 0]],
     ["B1-Sp", () => [90, -TB - 80, 0]],

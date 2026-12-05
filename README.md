@@ -117,6 +117,7 @@ R&I v7 mit den Änderungen aus v8 und v9.
   gehabt. Keine dritte Pumpe nötig: Jeder Übergang braucht nur zwei Medien auf
   verschiedenen Kanälen.
 - Neue Regel **R20**: Wasserplätze ab der reinen Ethanolphase gesperrt (S3, in der Variante ohne DMSO ab S4).
+- **Sinter-Entlüftung, Variante A** (nach COMSOL-Simulation M1): Lochplatte und Sinterplatte flach dachförmig (≈ 3° zu den Längswänden), Randleisten mit ansteigender Entlüftungsnut, Entlüftungsrohre senkrecht durch den Bodenflansch (keine Bohrungen in den Seitenwänden), Stutzen **SE** und Kugelhahn **XV-V1** zum Sammler AVB-401. XV-V1 ist nur in S0b, S0c und der Astspülung der Reinigung offen; Verriegelung ≤ 4 bar.
 
 **v9 – Lanze N2 im Deckel:**
 
