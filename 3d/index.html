@@ -281,10 +281,11 @@
   const holes = [];
   for (let r = 0; r < 7; r++) for (let k = 0; k < 9; k++) { const xh = -80 + k * 20; holes.push(cyl(2.4, 4.6, "y", [xh, 28 + tiltY(xh), (r - 3) * 18], 8)); }
   mesh(pHole, merge(holes));
-  // Sinterplatte (ringsum 1,2 / 1,4 mm FFKM-Randdichtung)
+  // Sinterplatte (ringsum 1,2 / 1,4 mm PTFE-Randdichtung); an der hohen Kante eine dichte Kapillarleiste
   const XSI = SX / 2 - 6 - 1.2, ZSI = SZ / 2 - 1.4;
   const pSinter = part("sinter", "Sinterplatte D-08b (Strahlbrecher, eben, 2° geneigt, v9)", "10 mm über der Lochplatte. Löst die kleinen Strahlen aus den Bohrungen auf, damit sie in reinem CO₂ nicht bis an die Filmunterkante reichen. Zugleich letzter Partikelfilter; herausnehmbar und mit warmem Wasser reinigbar. [v9] Eine ebene Platte ohne Naht, um ihre Mitte um 2° geneigt eingebaut (Auflagen an den Schmalseiten unterschiedlich hoch). Oberkante: tiefe Seite 41,1 mm, Mitte 44,5 mm, hohe Seite 47,9 mm – damit bleibt die hohe Kante unter der Fußauflage der Kassette (51 mm). Abstand zur Rahmenunterkante 17 → 10 mm. Beim Fluten benetzt die Flüssigkeit zuerst die tiefe Seite und schiebt die Luft unter der Schräge zur hohen Kante, wo die Mikrobohrungen sitzen.", 0x8d969f);
-  mesh(pSinter, tiltSlab(-XSI, XSI, 39.5, 5, -ZSI, ZSI));
+  const XKL = XSI - 4.6;                                     // Sinter endet an der hohen Seite vor der Kapillarleiste
+  mesh(pSinter, tiltSlab(-XSI, XKL, 39.5, 5, -ZSI, ZSI));
   // Distanz- und Auflageleisten an den Schmalseiten (unterschiedlich hoch → Neigung)
   const pSup = part("supp", "Auflage- und Distanzleisten (Schmalseiten)", "Je Schmalseite eine Auflageleiste für die Lochplatte und darauf eine Distanzleiste 10 mm für die Sinterplatte, 6 mm breit, über die ganze Schachttiefe. Auf der hohen Seite sind beide 6,8 mm höher als auf der tiefen – so entsteht die Neigung ohne Schweißnaht oder Biegung. Die Distanzleiste auf der hohen Seite bildet die Wand, an der sich die Luft unter dem Sinter sammelt.", 0x6e7a87);
   {
@@ -296,16 +297,19 @@
     }
     mesh(pSup, merge(sg));
   }
-  // Mikrobohrungen an der hohen Kante
-  const xMB = XSI - 0.6;                                      // bündig an der Randdichtung vor der Distanzleiste (höchster Punkt)
-  const pMB = part("microholes", "Mikrobohrungen Ø 0,3 mm an der hohen Kante (v9)", "5 lasergebohrte Löcher Ø 0,3 mm durch die Sinterplatte, bündig an der Randdichtung vor der Distanzleiste der hohen Schmalseite (dort ist der höchste Punkt), Abstand 25 mm (im Modell stark vergrößert). Dort sammelt sich die Luft, die die Neigung unter dem Sinter entlangschiebt. Luft dringt ab ≈ 600 Pa ein; beim Fluten liegen ≈ 1,7 kPa an. Am Sinter vorbei fließen nur ≈ 2 % des Stroms (≈ 2 mL/min je Bohrung), und zwar an der Schmalseite neben den Rahmenholmen, nicht unter einem Film. Grundlage: Sinterwiderstand aus COMSOL M4 (Durchlässigkeit angenommen) – mit dem Datenblatt nachrechnen. Zusätzlich: Im Normalbetrieb ist der Sinter nach der überkritischen Trocknung trocken, dann entweicht die Luft schon durch die Poren; Restgas zeigt der Steifigkeitstest S0d (≈ 2,3 bar/mL). COMSOL M5 (2D, nasser Sinter als ungünstigster Fall): Bei 1–3° Neigung wird die Luft vollständig zu den Bohrungen geschoben (Rest ≈ 1 mL direkt an den Bohrungen, weiter abnehmend); ohne Neigung bleiben bei 60–90° Kontaktwinkel ≈ 15–28 mL dauerhaft unter dem Sinter.", 0xd0402a);
-  mesh(pMB, merge([-50, -25, 0, 25, 50].map((z) => cyl(1.1, 5.6, "y", [xMB, 42 + tiltY(xMB), z], 8))));
+  // [v9] Kapillarleiste an der hohen Kante (statt Laserbohrungen im Sinter, Gegenprüfung 2)
+  const xMB = XSI - 1.0;                                      // Kapillaren nahe der Randdichtung (höchster Punkt)
+  const ZKAP = [-54, -36, -18, 0, 18, 36, 54];               // eine Kapillare je Spalt (18-mm-Raster)
+  const pKL = part("kapleiste", "Kapillarleiste an der hohen Kante (v9)", "Dichte Leiste aus 1.4404 (4,6 mm breit, so hoch wie der Sinter) zwischen Sinterplatte und Randdichtung an der hohen Schmalseite. Unterseite bündig mit der Sinterunterseite, so dass sich die Luft unter der Schräge an ihr sammelt. Sie trägt 7 austauschbare Kapillareinsätze. Grund (Gegenprüfung 2): Laserbohrungen im Sinter wären eine Partikelquelle direkt unter den Filmen, nicht vermessbar und nicht reinigbar; in einer massiven Leiste sind die Durchgänge kalibriert, tauschbar und prüfbar.", 0x7a8590);
+  mesh(pKL, tiltSlab(XKL + 0.15, XSI, 39.5, 5, -ZSI, ZSI));
+  const pMB = part("microholes", "Kapillareinsätze Innen-Ø 0,3 mm, 7 × im 18-mm-Raster (v9)", "7 eingeschraubte bzw. eingepresste Kapillareinsätze (Innendurchmesser 0,25–0,3 mm, kalibriert und vor dem Einbau auf Durchfluss geprüft), je einer über jedem Spalt (z = 0, ±18, ±36, ±54 mm) – Raster wie die Spalte, damit jede Luftfahne in einem Spalt aufsteigt und nicht unter einem Rahmenholm hängen bleibt. Im Modell vergrößert. Wirkung (COMSOL M8, 0,3 mm): am Sinter vorbei ≈ 1,6 % je 5 Bohrungen, bei 7 Einsätzen ≈ 2,2 % (CO₂ ≈ 1 %); Strahl an der Rahmenunterkante 7–18 mm/s, Staudruck ≤ 0,14 Pa. Luft dringt ab ≈ 600 Pa ein; beim Fluten liegen ≈ 1,7 kPa an (in S0c nicht). Reinigung: Einsätze ausbauen und durchblasen. Grundlage der Neigung: COMSOL M5/M7 (2D, nasser Sinter): ohne Neigung bleibt ein großes Polster, mit 2° nur ein kleiner Rest; Haften durch Kontaktwinkelhysterese ist nicht modelliert → Plexiglas-Versuch.", 0xd0402a);
+  mesh(pMB, merge(ZKAP.map((z) => merge([cyl(1.1, 6.4, "y", [xMB, 42 + tiltY(xMB), z], 10), cyl(1.6, 0.8, "y", [xMB, 45.2 + tiltY(xMB), z], 10)]))));
 
   // [v9] Entlüftungslöcher der Lochplatte an der hohen Kante (Gegenprüfung: 2-mm-Löcher halten ein Luftpolster mit ≈ 80–100 Pa Eindringdruck)
   const pLV = part("lochvent", "Entlüftungslöcher Ø 4 mm in der Lochplatte (hohe Kante, v9)", "5 Löcher Ø 4 mm an der hohen Kante der Lochplatte, vor der Auflageleiste, Abstand 25 mm. Die 2-mm-Verteilerlöcher brauchen ≈ 80–100 Pa, damit Luft eindringt; das Luftpolster unter der Lochplatte liefert durch Auftrieb nur ≈ 80 Pa, der Druckverlust der Löcher ist ≈ 7 Pa. Ohne größere Löcher kann unter der Lochplatte ein Polster stehen bleiben (Hinweis aus der Gegenprüfung; das 2D-Modell M1 mit Schlitzen hat es nicht gezeigt). Ø 4 mm: Eindringdruck ≈ 50 Pa. Die Neigung führt die Luft unter der Lochplatte zu diesen Löchern. Für die Verteilung unkritisch, weil der Sinter (≈ 3 kPa) den Strom ausgleicht.", 0x2b3540);
   mesh(pLV, merge([-50, -25, 0, 25, 50].map((z) => cyl(2, 4.6, "y", [SX / 2 - 6 - 3.5, 28 + tiltY(SX / 2 - 9.5), z], 12))));
   // Randdichtung und Niederhalterahmen der Sinterplatte
-  const pSeal = part("sseal", "Randdichtung der Sinterplatte (FFKM, v9)", "Die Sinterplatte ist ringsum mit einer FFKM-Flachdichtung (1,2–1,4 mm) eingefasst, die gegen Wand und Distanzleisten presst. Grund (Gegenprüfung): Schon ein Randspalt von ≈ 30 µm ließe mehr Flüssigkeit am Sinter vorbei als die Mikrobohrungen (2 % bei 27 µm, 50 % bei ≈ 100 µm). Passungsspiel reicht nicht.", 0x1d1f24);
+  const pSeal = part("sseal", "Randdichtung der Sinterplatte (PTFE/TFM, v9)", "Die Sinterplatte ist ringsum mit einer Flachdichtung aus PTFE bzw. TFM (modifiziertes PTFE, 1,2–1,4 mm) eingefasst; PTFE quillt in CO₂ kaum und bildet beim Entspannen keine Blasen, anders als FFKM (Gegenprüfung 2). Sie dichtet nur etwa 3 kPa ab und presst gegen Wand und Distanzleisten. Grund (Gegenprüfung): Schon ein Randspalt von ≈ 30 µm ließe mehr Flüssigkeit am Sinter vorbei als die Mikrobohrungen (2 % bei 27 µm, 50 % bei ≈ 100 µm). Passungsspiel reicht nicht.", 0x1d1f24);
   mesh(pSeal, merge([
     tiltSlab(-SX / 2 + 6, SX / 2 - 6, 39.5, 5, ZSI, SZ / 2 - 0.05), tiltSlab(-SX / 2 + 6, SX / 2 - 6, 39.5, 5, -SZ / 2 + 0.05, -ZSI),
     tiltSlab(XSI, SX / 2 - 6, 39.5, 5, -ZSI, ZSI), tiltSlab(-SX / 2 + 6, -XSI, 39.5, 5, -ZSI, ZSI)]));
@@ -674,7 +678,7 @@
     ["6 Filme", () => [-40, FY0 + FH - 20 + casLift, -45]],
     ["Sinterplatte (2° geneigt)", () => [-10, 46 + tiltY(-10), -20]],
     ["Lochplatte", () => [75, 31 + tiltY(75), 20]],
-    ["Mikrobohrungen (hohe Kante)", () => [xMB, 48 + tiltY(xMB), -25]],
+    ["Kapillarleiste (7 Einsätze)", () => [xMB, 49 + tiltY(xMB), -27]],
     ["Niederhalter", () => [-40, 49 + tiltY(-40), -61]],
     ["Entlüftungslöcher Lochplatte", () => [SX / 2 - 9.5, 31 + tiltY(88), -50]],
     ["tiefe Seite", () => [-(SX / 2 - 3), 30 + tiltY(-95), -55]],

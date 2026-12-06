@@ -175,7 +175,7 @@
       um("UM0", gW, "Richtung umschalten ↑ → ↓", "start", [[0, P.stiff_p], [0.3, 2], [1, 2]]);
       [["W1a", 0.4], ["W1b", 0.2]].forEach(([id, c]) => step({
         id, group: gW, title: `${Math.round((c + 0.2) * 100)} → ${Math.round(c * 100)} % DMSO, von oben`, dur: durV(P.vk_w, qW),
-        desc: `Kanal A Startgemisch (${fmt(fS(c) * qW, 2)} L/min) + Kanal B Wasser über MV-B3 (${fmt((1 - fS(c)) * qW, 2)} L/min) ergibt ${Math.round(c * 100)} % DMSO. Abwärts von N2 nach B2, weil das neue Medium leichter ist (stabile Schichtung). Wasser entgast und N₂-überlagert, Zulauf 0,2 K wärmer.`,
+        desc: `Kanal A Startgemisch (${fmt(fS(c) * qW, 2)} L/min) + Kanal B Wasser über MV-B3 (${fmt((1 - fS(c)) * qW, 2)} L/min) ergibt ${Math.round(c * 100)} % DMSO. Abwärts von N2 nach B2, weil das neue Medium leichter ist (stabile Schichtung). Wasser entgast, Tank ohne Gasraum, Zulauf 0,2 K wärmer.`,
         open: ["MVA_ST", "MVB_W", ...FEED, ...DOWN_LIQ, "XV411"], regs: LIQ_REGS,
         pumps: { P201: { q: fS(c) * qW }, P202: { q: (1 - fS(c)) * qW } },
         chamber: { to: { DMSO: c, H2O: 1 - c }, dir: "down", p: 2, T: 25, front: 0.75, bt: [0.6, 1] },
@@ -256,7 +256,7 @@
     });
     step({
       id: "S3", group: "S3/S4 DMSO → Ethanol", title: "DMSO → Ethanol in Stufen 30/60/100 %, von oben", dur: durV(P.vk_s3, qGap),
-      desc: "Kanal A DMSO, Kanal B Ethanol. Hoher Dichtekontrast, deshalb Stufen. Leichteres Ethanol kommt von oben. Ablauf brennbar → Medienweiche auf F23. [v9, Gegenprüfung] Beim Mischen von Ethanol mit DMSO bzw. Wasser wird gelöstes Gas übersättigt (Mischungswärme verstärkt das); die 2 bar Überdruck (PCV-401) und entgaste Medien halten die Gasblasen in Lösung. Nur stabil geschichtet tauschen (leichter von oben): Schon 0,9 mm Spiegel- bzw. 3 mm Frontversatz zwischen zwei Spalten entsprechen 10 Pa über einem Film. Vor dem Ethanol muss das PVA heraus sein (S2d, ≤ 1 mg/L), weil Ethanol PVA ausfällt und Sinter und Mikrobohrungen zusetzt.",
+      desc: "Kanal A DMSO, Kanal B Ethanol. Hoher Dichtekontrast, deshalb Stufen. Leichteres Ethanol kommt von oben. Ablauf brennbar → Medienweiche auf F23. [v9, Gegenprüfung] Beim Mischen von Ethanol mit DMSO bzw. Wasser wird gelöstes Gas übersättigt (Mischungswärme verstärkt das); Abhilfe: Tanks ohne Gasraum (Innenbeutel) und ein Inline-Membranentgaser vor der Kammer; die 2 bar (PCV-401) allein reichen nicht. Nur stabil geschichtet tauschen (leichter von oben): Schon 0,9 mm Spiegel- bzw. 3 mm Frontversatz zwischen zwei Spalten entsprechen 10 Pa über einem Film. Vor dem Ethanol muss das PVA heraus sein (S2d, ≤ 1 mg/L), weil Ethanol PVA ausfällt und Sinter und Mikrobohrungen zusetzt.",
       open: ["MVA_DM", "MVB_ET", ...FEED, ...DOWN_LIQ, "XV412"], regs: LIQ_REGS,
       pumps: { P201: { q: { steps: [[0, 0.7 * qGap], [0.33, 0.4 * qGap], [0.66, 0]] } }, P202: { q: { steps: [[0, 0.3 * qGap], [0.33, 0.6 * qGap], [0.66, qGap]] } } },
       chamber: { to: "etoh", dir: "down", p: 2, T: 25, front: 0.3, bt: [0.2, 0.6] },
@@ -425,7 +425,7 @@
       if (o.id === "S3") {
         o.group = "S3/S4 Wasser → Ethanol";
         o.title = "Wasser → Ethanol in Stufen 30/60/100 %, von oben";
-        o.desc = "Kanal A Ethanol (MV-A3), Kanal B Wasser (MV-B3). Großer Dichteunterschied (1,00 → 0,79 g/mL), deshalb Stufen; leichteres Ethanol kommt von oben. Wasser muss für den CO₂-Schritt fast vollständig raus (in CO₂ kaum löslich) – deshalb mehr Austauschvolumen als bei DMSO einplanen. Ablauf brennbar → Medienweiche auf F23. [v9, Gegenprüfung] Beim Mischen von Ethanol mit DMSO bzw. Wasser wird gelöstes Gas übersättigt (Mischungswärme verstärkt das); die 2 bar Überdruck (PCV-401) und entgaste Medien halten die Gasblasen in Lösung. Nur stabil geschichtet tauschen (leichter von oben): Schon 0,9 mm Spiegel- bzw. 3 mm Frontversatz zwischen zwei Spalten entsprechen 10 Pa über einem Film. Vor dem Ethanol muss das PVA heraus sein (S2d, ≤ 1 mg/L), weil Ethanol PVA ausfällt und Sinter und Mikrobohrungen zusetzt.";
+        o.desc = "Kanal A Ethanol (MV-A3), Kanal B Wasser (MV-B3). Großer Dichteunterschied (1,00 → 0,79 g/mL), deshalb Stufen; leichteres Ethanol kommt von oben. Wasser muss für den CO₂-Schritt fast vollständig raus (in CO₂ kaum löslich) – deshalb mehr Austauschvolumen als bei DMSO einplanen. Ablauf brennbar → Medienweiche auf F23. [v9, Gegenprüfung] Beim Mischen von Ethanol mit DMSO bzw. Wasser wird gelöstes Gas übersättigt (Mischungswärme verstärkt das); Abhilfe: Tanks ohne Gasraum (Innenbeutel) und ein Inline-Membranentgaser vor der Kammer; die 2 bar (PCV-401) allein reichen nicht. Nur stabil geschichtet tauschen (leichter von oben): Schon 0,9 mm Spiegel- bzw. 3 mm Frontversatz zwischen zwei Spalten entsprechen 10 Pa über einem Film. Vor dem Ethanol muss das PVA heraus sein (S2d, ≤ 1 mg/L), weil Ethanol PVA ausfällt und Sinter und Mikrobohrungen zusetzt.";
         o.open = ["MVA_ET", "MVB_W", ...FEED, ...DOWN_LIQ, "XV412"];
         o.pumps = { P201: { q: { steps: [[0, 0.3 * qGap], [0.33, 0.6 * qGap], [0.66, qGap]] } }, P202: { q: { steps: [[0, 0.7 * qGap], [0.33, 0.4 * qGap], [0.66, 0]] } } };
         o.endpoint = "Wasser ≤ 1 % (NIR) + Lanzenspülung";
