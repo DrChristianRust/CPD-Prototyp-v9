@@ -467,7 +467,7 @@
       const ch = recipe[i].chamber;
       const p = engine.interp(ch.p, s) || 0, T = engine.interp(ch.T, s);
       const x = (t / TOTAL) * W;
-      pP.push(`${x.toFixed(1)},${(H - 6 - (p / 100) * (H - 14)).toFixed(1)}`);
+      pP.push(`${x.toFixed(1)},${(H - 6 - (p / 140) * (H - 14)).toFixed(1)}`);
       pT.push(`${x.toFixed(1)},${(H - 6 - (T / 50) * (H - 14)).toFixed(1)}`);
     }
     html += `<polyline points="${pP.join(" ")}" class="cp"/><polyline points="${pT.join(" ")}" class="ct"/>`;
