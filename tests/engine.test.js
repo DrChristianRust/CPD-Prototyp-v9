@@ -132,24 +132,24 @@ function runFault(stepId, s, fid, tf) {
 }
 const evText = (st) => st.fault.events.map((e) => e.text).join(" | ");
 
-test("Überdruck: PSH-001 löst bei 105 bar Halten aus, PSV bleibt zu", () => {
+test("Überdruck: PSH-001 löst bei 158 bar Halten aus, PSV bleibt zu", () => {
   const st = runFault("S7", 0.8, "ovp_psh", 30);
   assert.match(evText(st), /PSH-001/);
-  assert.ok(st.p < 115 && st.p > 104, `p=${st.p}`);
+  assert.ok(st.p < 165 && st.p > 157, `p=${st.p}`);
   assert.ok(!st.relief.includes("PSV001"));
   assert.equal(st.valves.XVRAUM, false);
 });
 
-test("Überdruck mit Heizungsversagen: PSV-001 begrenzt auf ≈ 115 bar", () => {
+test("Überdruck mit Heizungsversagen: PSV-001 begrenzt auf ≈ 165 bar", () => {
   const st = runFault("S7", 0.8, "ovp_psv", 30);
   assert.ok(st.relief.includes("PSV001"));
-  assert.ok(st.p <= 116 && st.p > 112, `p=${st.p}`);
+  assert.ok(st.p <= 166 && st.p > 162, `p=${st.p}`);
   assert.ok(!st.burst);
 });
 
-test("Belastung über 120 bar mit klemmendem PSV: BD-001 bricht, Kammer drucklos", () => {
-  const mid = runFault("S7", 0.8, "ovp_bd", 10.5);
-  assert.ok(mid.p > 120 && mid.p < 125, `p=${mid.p}`);
+test("Belastung über 165 bar mit klemmendem PSV: BD-001 bricht, Kammer drucklos", () => {
+  const mid = runFault("S7", 0.8, "ovp_bd", 6);
+  assert.ok(mid.p > 165 && mid.p < 170, `p=${mid.p}`);
   const st = runFault("S7", 0.8, "ovp_bd", 20);
   assert.ok(st.burst);
   assert.ok(st.p < 1, `p=${st.p}`);
@@ -169,18 +169,19 @@ test("[v9] Spritzenpumpe: PT-301 stoppt bei 65 bar, PSH-001 wird nicht erreicht"
   assert.doesNotMatch(evText(st), /PSH-001: Kammerdruck/);
 });
 
-test("[v9] Doppelfehler Spritzenpumpe: PSH-001 schaltet stromlos, PSV-001 bleibt zu", () => {
+test("[v9] Doppelfehler Spritzenpumpe: Pumpe bleibt bei 133 bar stehen, PSH-001 und PSV-001 bleiben unberührt", () => {
   const st = runFault("S5a", 0.1, "syringe2", 30);
-  assert.match(evText(st), /PSH-001/);
-  assert.ok(st.p >= 104.5 && st.p < 110, `p=${st.p}`);
+  assert.match(evText(st), /Schubkraftgrenze/);
+  assert.ok(st.p >= 132.5 && st.p < 134, `p=${st.p}`);
+  assert.doesNotMatch(evText(st), /PSH-001: Kammerdruck/);
   assert.doesNotMatch(evText(st), /PSV-001 öffnet/);
 });
 
-test("[v9] S5 in einem Hub: ≈ 40 mL bei 52 bar, passt in den 100-mL-Zylinder", () => {
+test("[v9] S5 in einem Hub: ≈ 29 mL bei 52 bar, passt in den 100-mL-Zylinder", () => {
   assert.ok(!recipe.some((s) => s.id === "S5b" || s.id === "S5c"));
   const s5 = recipe.find((s) => s.id === "S5a");
   const end = s5.syringe[1][1];
-  assert.ok(Math.abs((1 - end) * 100.4 - 40) < 0.5, String(end));
+  assert.ok(Math.abs((1 - end) * 100.4 - 29) < 0.6, String(end));
   const max = CPD.buildRecipe({ p_pre: 60 }).find((s) => s.id === "S5a").syringe[1][1];
   assert.ok(max > 0.5, "bei 60 bar bleibt mehr als die Hälfte Reserve");
 });

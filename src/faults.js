@@ -2,10 +2,10 @@
  * Fehlersimulation: Ein Fehler startet im aktuellen Schritt und läuft mit eigener
  * Uhr (Minuten). Ein einfaches Zeitmodell (Euler, dt = 0,02 min) zeigt, in welcher
  * Reihenfolge die Schutzeinrichtungen nach R&I v7 greifen:
- *   SF-ND (> 4 bar bei offener Trennstelle), PSH-001 105 bar → Halten,
- *   PSV-001 115 bar → Abblasen, BD-001 125 bar → Bersten, TSH-001 55 °C,
+ *   SF-ND (> 4 bar bei offener Trennstelle), PSH-001 158 bar → Halten,
+ *   PSV-001 165 bar → Abblasen, BD-001 170 bar → Bersten (v9: PS 170 bar, Betrieb 150 bar), TSH-001 55 °C,
  *   TSH-401 60 °C, CO₂-Gaswarnanlage 0,5 / 1,0 Vol.-%, R15 Blasenverriegelung,
- *   [v9] Spritzenpumpe HP1-S100: Druckabschaltung PT-301 bei 65 bar, PSH-001 schaltet sie stromlos.
+ *   [v9] Spritzenpumpe HP1-S100: Druckabschaltung PT-301 bei 65 bar; die Schubkraftgrenze (133 bar) liegt unter PSH-001.
  * Raten und Nachläufe sind Annahmen zur Veranschaulichung, keine Auslegung.
  */
 (function (root) {
@@ -18,21 +18,21 @@
   const FAULTS = [
     {
       id: "ovp_psh", name: "Überdruck: PCV-402 klemmt zu – Druckschalter greift",
-      desc: "Der Hochdruck-Gegendruckregler klemmt geschlossen, Wärme wird weiter eingetragen. Der Druck steigt, bis PSH-001 bei 105 bar „Halten“ auslöst und die Heizung abschaltet.",
+      desc: "Der Hochdruck-Gegendruckregler klemmt geschlossen, Wärme wird weiter eingetragen. Der Druck steigt, bis PSH-001 bei 158 bar „Halten“ auslöst und die Heizung abschaltet.",
       ok: (st) => st.p >= 40,
       start: "PCV-402 klemmt geschlossen, Wärmeeintrag läuft weiter: Druck steigt ≈ 3 bar/min.",
       pRate: 3, heat: true, regs: { PCV402: "zu" }, faulty: ["PCV402"],
     },
     {
       id: "ovp_psv", name: "Überdruck: zusätzlich schaltet die Heizung nicht ab → PSV-001 öffnet",
-      desc: "Wie oben, aber die Heizung bleibt trotz „Halten“ an. Bei 115 bar öffnet das Sicherheitsventil PSV-001 und bläst ins Freie ab; der Druck wird begrenzt, die Berstscheibe bleibt ganz.",
+      desc: "Wie oben, aber die Heizung bleibt trotz „Halten“ an. Bei 165 bar öffnet das Sicherheitsventil PSV-001 und bläst ins Freie ab; der Druck wird begrenzt, die Berstscheibe bleibt ganz.",
       ok: (st) => st.p >= 40,
       start: "PCV-402 klemmt geschlossen, Wärmeeintrag läuft weiter: Druck steigt ≈ 3 bar/min.",
       pRate: 3, heat: true, heatOffFails: true, regs: { PCV402: "zu" }, faulty: ["PCV402", "t_TH"],
     },
     {
-      id: "ovp_bd", name: "Belastung über 120 bar: PSV-001 klemmt → Berstscheibe BD-001 bricht",
-      desc: "Mehrfachfehler: Regler klemmt, Heizung schaltet nicht ab und PSV-001 öffnet nicht. Die Kammer wird über 115 und 120 bar hinaus belastet, bis die Berstscheibe BD-001 bei 125 bar bricht und die Kammer schlagartig ins Freie entspannt.",
+      id: "ovp_bd", name: "Belastung über 165 bar: PSV-001 klemmt → Berstscheibe BD-001 bricht",
+      desc: "Mehrfachfehler: Regler klemmt, Heizung schaltet nicht ab und PSV-001 öffnet nicht. Die Kammer wird über 165 bar hinaus belastet, bis die Berstscheibe BD-001 bei 170 bar (= PS) bricht und die Kammer schlagartig ins Freie entspannt.",
       ok: (st) => st.p >= 40,
       start: "PCV-402 klemmt geschlossen, Wärmeeintrag läuft weiter: Druck steigt ≈ 3 bar/min.",
       pRate: 3, heat: true, heatOffFails: true, psvStuck: true, regs: { PCV402: "zu" }, faulty: ["PCV402", "t_TH", "PSV001"],
@@ -74,14 +74,14 @@
     },
     {
       id: "syringe", name: "Spritzenpumpe stoppt nicht beim Zieldruck",
-      desc: "Die SPS schaltet P-301 beim Vorspannen nicht ab. Die HP1 mit 100-mL-Zylinder schafft bis 133 bar – mehr als PSV-001. Ihr eigener Drucksensor PT-301 schaltet sie bei 65 bar ab.",
+      desc: "Die SPS schaltet P-301 beim Vorspannen nicht ab. Die HP1 mit 100-mL-Zylinder schafft bis 133 bar. Ihr eigener Drucksensor PT-301 schaltet sie bei 65 bar ab.",
       ok: (st) => !!(st.pumps.P301 && st.pumps.P301.q > 0 && st.pumps.P301.mode !== "withdraw"),
       start: "Druckregelung der SPS fällt aus: Pumpe fördert weiter, Druck steigt ≈ 2,5 bar/min.",
       push: 2.5, faulty: ["P301"],
     },
     {
       id: "syringe2", name: "Spritzenpumpe: auch die Druckabschaltung PT-301 versagt",
-      desc: "Doppelfehler: Weder die SPS noch die Druckabschaltung der Pumpe stoppen P-301. Der Druck steigt bis PSH-001 (105 bar); das Sicherheitsschaltgerät schaltet die Pumpe fest verdrahtet stromlos. PSV-001 (115 bar) wird nicht erreicht.",
+      desc: "Doppelfehler: Weder die SPS noch die Druckabschaltung der Pumpe stoppen P-301. [v9, PS 170 bar] Die Pumpe bleibt an ihrer Schubkraftgrenze (≈ 133 bar) stehen – unter PSH-001 (158 bar) und PSV-001 (165 bar). Die Kammer ist damit gegen die Pumpe eigensicher.",
       ok: (st) => !!(st.pumps.P301 && st.pumps.P301.q > 0 && st.pumps.P301.mode !== "withdraw"),
       start: "Druckregelung und Druckabschaltung PT-301 ausgefallen: Pumpe fördert weiter, Druck steigt ≈ 5 bar/min.",
       push: 5, faulty: ["P301"],
@@ -122,8 +122,8 @@
         dp = -x.p / 0.35;
         dT = -8 * Math.exp(-(t - burstAt) / 1.5);
       }
-      if (x.psv && dp > 0) dp = Math.min(dp, (114.5 - x.p) * 10);
-      x.p = Math.max(0, x.p + dp * dt);
+      if (x.psv && dp > 0) dp = Math.min(dp, (164.5 - x.p) * 10);
+            x.p = Math.max(0, x.p + dp * dt);
       x.T += dT * dt;
       if (def.gasRate) x.gas = Math.max(0, x.gas + (x.main ? -0.3 : def.gasRate) * dt);
       if (def.bubbleAt && t >= def.bubbleAt && !x.r15) x.rho = Math.max(0.6, x.rho - 0.5 * dt);
@@ -141,28 +141,33 @@
       if (def.id === "syringe" && !x.stall && x.p >= 65) {
         x.stall = true; x.push = 0;
         log(tt, "trip", "Druckabschaltung PT-301 der Spritzenpumpe bei 65 bar: P-301 stoppt. Der Druck steigt nicht weiter.");
-        log(tt, "info", "SPS meldet „Spritzenpumpe Überdruck“. PSH-001 (105 bar) und PSV-001 (115 bar) werden nicht erreicht.");
+        log(tt, "info", "SPS meldet „Spritzenpumpe Überdruck“. PSH-001 (158 bar) und PSV-001 (165 bar) werden nicht erreicht.");
       }
-      if (!x.psh && x.p >= 105) {
+      if (def.id === "syringe2" && !x.stall && x.p >= 133) {
+        x.stall = true; x.push = 0;
+        log(tt, "trip", "P-301 erreicht ihre Schubkraftgrenze (≈ 133 bar mit dem HP1-S100-Zylinder) und bleibt stehen. Der Druck steigt nicht weiter.");
+        log(tt, "info", "[v9, PS 170 bar] Die Pumpe kann die Kammer nicht überlasten: PSH-001 (158 bar) und PSV-001 (165 bar) werden nicht erreicht. SPS meldet „Spritzenpumpe blockiert“; Bediener bricht ab.");
+      }
+      if (!x.psh && x.p >= 158) {
         x.psh = true;
-        log(tt, "trip", "PSH-001: Kammerdruck 105 bar erreicht.");
+        log(tt, "trip", "PSH-001: Kammerdruck 158 bar erreicht.");
         halt(tt, "PSH-001");
       }
-      if (!x.burst && !x.psv && x.p >= 115) {
+      if (!x.burst && !x.psv && x.p >= 165) {
         if (def.psvStuck) {
-          if (!x.psvEver) { x.psvEver = true; log(tt, "fault", "Fehler: PSV-001 öffnet bei 115 bar NICHT (klemmt). Der Druck steigt weiter über 120 bar."); }
+          if (!x.psvEver) { x.psvEver = true; log(tt, "fault", "Fehler: PSV-001 öffnet bei 165 bar NICHT (klemmt). Der Druck steigt weiter."); }
         } else {
           x.psv = true; x.psvEver = true;
-          log(tt, "trip", "PSV-001 öffnet bei 115 bar: Abblasen über die Abblaseleitung ins Freie, der Druck wird begrenzt.");
+          log(tt, "trip", "PSV-001 öffnet bei 165 bar: Abblasen über die Abblaseleitung ins Freie, der Druck wird begrenzt.");
         }
       }
-      if (x.psv && x.p < 109 && !x.heat && hf < 0.05) {
+      if (x.psv && x.p < 159 && !x.heat && hf < 0.05) {
         x.psv = false;
-        log(tt, "info", "PSV-001 schließt wieder (Rücksitzdruck ≈ 109 bar).");
+        log(tt, "info", "PSV-001 schließt wieder (Rücksitzdruck ≈ 159 bar).");
       }
-      if (!x.burst && x.p >= 125) {
+      if (!x.burst && x.p >= 170) {
         x.burst = true; burstAt = tt;
-        log(tt, "trip", "BD-001: Berstscheibe bricht bei 125 bar. Die Kammer entspannt schlagartig über die Abblaseleitung ins Freie.");
+        log(tt, "trip", "BD-001: Berstscheibe bricht bei 170 bar. Die Kammer entspannt schlagartig über die Abblaseleitung ins Freie.");
         log(tt, "danger", "Folge: Die Filme werden durch die schlagartige Entspannung sehr wahrscheinlich zerstört. Personen und Kammer sind geschützt. Anlage gesperrt, Berstscheibe tauschen, Ursache klären.");
         if (!def.heatOffFails) x.heat = false;
       }

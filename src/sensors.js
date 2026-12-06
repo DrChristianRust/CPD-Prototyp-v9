@@ -22,7 +22,7 @@
   const S = [
     { id: "S_PT001", code: "PT", tag: "PT-001", x: 673, y: 238, tap: [690, 215], name: "Drucktransmitter Kammer 0–160 bar (Instrumentenblock IB-1)", val: (st) => `${num(st.p, st.p < 10 ? 2 : 1)} bar` },
     { id: "S_PT003", code: "PT", tag: "PT-003", x: 701, y: 238, tap: [706, 215], name: "Zweiter Drucktransmitter Kammer (anderes Messprinzip, sicherheitsgerichtet)", val: (st) => `${num(st.p, st.p < 10 ? 2 : 1)} bar` },
-    { id: "S_PSH001", code: "PSH", tag: "PSH-001", x: 748, y: 238, tap: [735, 215], name: "Druckschalter Kammer 105 bar (Sicherheitskette)", val: (st) => (st.p >= 105 ? "AUSGELÖST (≥ 105 bar)" : "in Ordnung (< 105 bar)") },
+    { id: "S_PSH001", code: "PSH", tag: "PSH-001", x: 748, y: 238, tap: [735, 215], name: "Druckschalter Kammer 158 bar (Sicherheitskette)", val: (st) => (st.p >= 158 ? "AUSGELÖST (≥ 105 bar)" : "in Ordnung (< 105 bar)") },
     { id: "S_PSH002a", code: "PSH", tag: "PSH-002a", x: 776, y: 238, tap: [750, 215], name: "Druckschalter Kammer 5 bar (Kanal 1 der SF-ND)", val: (st) => (st.p > 5 ? "über 5 bar → Niederdruckseite gesperrt" : "unter 5 bar") },
     { id: "S_TM2", code: "TM", tag: "TM-2", x: 595, y: 320, tap: [620, 320], name: "Mediumfühler oben (Stutzen N4, Pt100)", val: (st) => `${num(st.TM2, 1)} °C` },
     { id: "S_TM1", code: "TM", tag: "TM-1", x: 595, y: 600, tap: [620, 600], name: "Mediumfühler unten (Stutzen B3, Pt100)", val: (st) => `${num(st.TM1, 1)} °C` },

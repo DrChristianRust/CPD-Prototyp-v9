@@ -213,7 +213,7 @@
     const km = txt(kg, k.x, k.y + 20, "", "kam-m");
     const km2 = txt(kg, k.x, k.y + 36, "", "kam-m");
     const kf = txt(kg, k.x, k.y + k.h / 2 - 18, "", "lbl small");
-    txt(kg, k.x, k.y - k.h / 2 + 30, "Druckkammer D-01 · 6 Filme", "lbl strong");
+    txt(kg, k.x, k.y - k.h / 2 + 30, "Druckkammer D-01 · 4 Filme", "lbl strong");
     if (opts && opts.onHover) {
       kg.addEventListener("mouseenter", (ev) => opts.onHover(k, ev));
       kg.addEventListener("mouseleave", () => opts.onHover(null));

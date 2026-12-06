@@ -11,11 +11,11 @@
   "use strict";
   const CPD = (root.CPD = root.CPD || {});
 
-  const VK = 6.2; // Kammervolumen mit Kassette, L
+  const VK = 4.4; // [v9] Kammervolumen mit Kassette, L (4 Filmplätze, Schacht 196 × 90 mm)
   const Q_GAP = 0.56 / 0.45; // L/min je mm/s Spaltgeschwindigkeit
-  const Q_RISE = 1.48; // L/min je mm/s Steiggeschwindigkeit in der leeren Kammer (196 × 126 mm)
+  const Q_RISE = 1.06; // L/min je mm/s Steiggeschwindigkeit in der leeren Kammer (196 × 90 mm)
   const RHO_CO2 = 0.86; // kg/L flüssiges CO₂ bei ≈ 12 °C, 52 bar
-  const ML_PER_BAR = 0.8; // Nachgiebigkeit der gefüllten Kammer, mL/bar (≈ 40 mL für 2 → 52 bar)
+  const ML_PER_BAR = 0.57; // Nachgiebigkeit der gefüllten Kammer, mL/bar (≈ 29 mL für 2 → 52 bar; 4 Filmplätze)
   const SYR_ML = 100.4; // [v9] Zylinder Chemyx HP1-S100
 
   /** Einstellbare Parameter. steps = Schritte, in denen der Parameter angezeigt wird. */
@@ -41,8 +41,8 @@
     { id: "co2_n", steps: ["S6b"], label: "Anzahl CO₂-Austauschzyklen", unit: "", min: 4, max: 20, step: 1, def: 12, hint: "je Zyklus ≈ 1 Kammervolumen verdrängen, dann halten" },
     { id: "co2_m", steps: ["S6b"], label: "CO₂-Massenstrom beim Verdrängen", unit: "kg/min", min: 0.2, max: 0.6, step: 0.02, def: 0.48 },
     { id: "co2_hold", steps: ["S6b"], label: "Haltezeit je Zyklus", unit: "min", min: 0, max: 15, step: 1, def: 3 },
-    { id: "p_sc", steps: ["S7", "S8"], label: "Druck im überkritischen Bereich", unit: "bar", min: 80, max: 100, step: 1, def: 90 },
-    { id: "T_sc", steps: ["S7", "S8"], label: "Endtemperatur", unit: "°C", min: 40, max: 50, step: 0.5, def: 45 },
+    { id: "p_sc", steps: ["S7", "S8"], label: "Druck im überkritischen Bereich", unit: "bar", min: 120, max: 155, step: 1, def: 150, hint: "[v9] 150 bar: CO₂-Dichte ändert sich zwischen 35 und 45 °C nur ≈ 7 kg/m³K (bei 90 bar ≈ 35) – kleine Auftriebslasten an den Filmen" },
+    { id: "T_sc", steps: ["S7", "S8"], label: "Endtemperatur", unit: "°C", min: 40, max: 50, step: 0.5, def: 42 },
     { id: "heat_sc", steps: ["S7"], label: "Heizrate außerhalb des Widom-Bereichs", unit: "K/min", min: 0.1, max: 0.5, step: 0.05, def: 0.3 },
     { id: "heat_w", steps: ["S7"], label: "Heizrate im Widom-Bereich (33–43 °C)", unit: "K/min", min: 0.05, max: 0.3, step: 0.05, def: 0.1 },
     { id: "depr", steps: ["S8"], label: "Entspannrate", unit: "bar/min", min: 0.3, max: 3, step: 0.1, def: 1 },
