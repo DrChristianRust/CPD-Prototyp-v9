@@ -42,7 +42,7 @@
 <div id="app">
   <aside>
     <h1>Druckkammer D-01 · 3D</h1>
-    <p class="sub">Planungsstand v9 · 4 Filmplätze · PS 170 bar · Maße in mm, schematisch</p>
+    <p class="sub">Planungsstand v9 · 4 Filmplätze · PS 170 bar · Betrieb 125 bar · Maße in mm, schematisch</p>
 
     <h2>Ansicht</h2>
     <label class="row"><input type="checkbox" id="cut" checked> Schnitt: vordere Hälfte ausblenden</label>
@@ -235,7 +235,7 @@
   }
 
   // Monoblock
-  const pBlock = part("block", "Monoblock D-01", "Geschmiedeter Block aus 1.4404 mit durchgehendem Rechteckschacht 196 × 90 mm (v9: 4 Filmplätze, PS 170 bar, V ≈ 5,4 L, PS·V ≈ 920 bar·L → Kategorie III) (drahterodiert, elektropoliert). Wand 45 mm rundum, keine Schweißnähte am Druckkörper. PS 120 bar, TS −20/+80 °C, ≈ 7,55 L, Kategorie III.", 0xb3bcc6);
+  const pBlock = part("block", "Monoblock D-01", "Geschmiedeter Block aus 1.4404 mit durchgehendem Rechteckschacht 196 × 90 mm (v9: 4 Filmplätze, PS 170 bar, V ≈ 5,4 L, PS·V ≈ 920 bar·L → Kategorie III) (drahterodiert, elektropoliert; Innenecken R ≥ 10–15 mm, Randschicht abtragen – Ermüdung am Eck, 3D-FEM nötig). Wand 45 mm rundum, keine Schweißnähte am Druckkörper. PS 170 bar, Betrieb 125 bar (Variante A), TS −20/+80 °C, ≈ 5,4 L, Kategorie III.", 0xb3bcc6);
   mesh(pBlock, merge([
     box(W, H, OZ, -(SX / 2 + W / 2), H / 2, 0), box(W, H, OZ, SX / 2 + W / 2, H / 2, 0),
     box(SX, H, W, 0, H / 2, -(SZ / 2 + W / 2)), box(SX, H, W, 0, H / 2, SZ / 2 + W / 2),
@@ -309,7 +309,7 @@
   const pLV = part("lochvent", "Entlüftungslöcher Ø 4 mm in der Lochplatte (hohe Kante, v9)", "5 Löcher Ø 4 mm an der hohen Kante der Lochplatte, vor der Auflageleiste, Abstand 25 mm. Die 2-mm-Verteilerlöcher brauchen ≈ 80–100 Pa, damit Luft eindringt; das Luftpolster unter der Lochplatte liefert durch Auftrieb nur ≈ 80 Pa, der Druckverlust der Löcher ist ≈ 7 Pa. Ohne größere Löcher kann unter der Lochplatte ein Polster stehen bleiben (Hinweis aus der Gegenprüfung; das 2D-Modell M1 mit Schlitzen hat es nicht gezeigt). Ø 4 mm: Eindringdruck ≈ 50 Pa. Die Neigung führt die Luft unter der Lochplatte zu diesen Löchern. Für die Verteilung unkritisch, weil der Sinter (≈ 3 kPa) den Strom ausgleicht.", 0x2b3540);
   mesh(pLV, merge([-34, -17, 0, 17, 34].map((z) => cyl(2, 4.6, "y", [SX / 2 - 6 - 3.5, 28 + tiltY(SX / 2 - 9.5), z], 12))));
   // Randdichtung und Niederhalterahmen der Sinterplatte
-  const pSeal = part("sseal", "Randdichtung der Sinterplatte (PTFE/TFM, v9)", "Die Sinterplatte ist ringsum mit einer Flachdichtung aus PTFE bzw. TFM (modifiziertes PTFE, 1,2–1,4 mm) eingefasst; PTFE quillt in CO₂ kaum und bildet beim Entspannen keine Blasen, anders als FFKM (Gegenprüfung 2). Sie dichtet nur etwa 3 kPa ab und presst gegen Wand und Distanzleisten. Grund (Gegenprüfung): Schon ein Randspalt von ≈ 30 µm ließe mehr Flüssigkeit am Sinter vorbei als die Mikrobohrungen (2 % bei 27 µm, 50 % bei ≈ 100 µm). Passungsspiel reicht nicht.", 0x1d1f24);
+  const pSeal = part("sseal", "Randdichtung der Sinterplatte (PTFE/TFM, v9)", "Die Sinterplatte ist ringsum mit einer Flachdichtung aus PTFE bzw. TFM (modifiziertes PTFE, 1,2–1,4 mm) eingefasst; PTFE quillt in CO₂ kaum und bildet beim Entspannen keine Blasen, anders als FFKM (Gegenprüfung 2). Sie dichtet nur etwa 3 kPa ab und presst gegen Wand und Distanzleisten. Grund (Gegenprüfung): Schon ein Randspalt von ≈ 30 µm ließe mehr Flüssigkeit am Sinter vorbei als die Mikrobohrungen (2 % bei 27 µm, 50 % bei ≈ 100 µm). Passungsspiel reicht nicht. [Gegenprüfung 3] Eine Flachdichtung unter M3-Niederhaltern kriecht und verliert Vorspannung; besser ein federnder Niederhalter (Tellerfedern) oder ein PTFE-ummantelter Federring. Bypass nach Temperaturzyklen messen.", 0x1d1f24);
   mesh(pSeal, merge([
     tiltSlab(-SX / 2 + 6, SX / 2 - 6, 39.5, 5, ZSI, SZ / 2 - 0.05), tiltSlab(-SX / 2 + 6, SX / 2 - 6, 39.5, 5, -SZ / 2 + 0.05, -ZSI),
     tiltSlab(XSI, SX / 2 - 6, 39.5, 5, -ZSI, ZSI), tiltSlab(-SX / 2 + 6, -XSI, 39.5, 5, -ZSI, ZSI)]));
@@ -326,7 +326,7 @@
   }
   // Lanze B1
   // Lanze B1: wie N2 – gerades Sinterrohr, Rohrbögen nach unten, Überwurfmuttern von oben in den Bodenflansch
-  const pB1 = part("b1", "Lanze B1 in der Sammelrinne (Zulauf unten)", "Gerades Sinterrohr Ø 12 mm in der Sammelrinne des Bodenflanschs, unterhalb der Flanschoberkante – das Plenum darüber bleibt frei. An beiden Enden Vollrohr-Bögen senkrecht nach unten in zwei Flanschbohrungen: links Zulauf B1, rechts Spülausgang B1-Sp. Eingesetzt wird sie von oben bei ausgebauter Kassette, Sinter- und Lochplatte, mit je einer Überwurfmutter und FFKM-O-Ring (Dichtung im Druckraum, ein Leck wäre nur ein Bypass ins Plenum). Zulauf von unten für Fluten, Aufwärtsschritte und CO₂ in S6.", 0x4f86c6);
+  const pB1 = part("b1", "Lanze B1 in der Sammelrinne (Zulauf unten)", "Gerades Sinterrohr Ø 12 mm in der Sammelrinne des Bodenflanschs, unterhalb der Flanschoberkante – das Plenum darüber bleibt frei. An beiden Enden Vollrohr-Bögen senkrecht nach unten in zwei Flanschbohrungen: links Zulauf B1, rechts Spülausgang B1-Sp. Eingesetzt wird sie von oben bei ausgebauter Kassette, Sinter- und Lochplatte, mit je einer Überwurfmutter und PTFE-Klemmring (Dichtung im Druckraum, ein Leck wäre nur ein Bypass ins Plenum). Zulauf von unten für Fluten, Aufwärtsschritte und CO₂ in S6.", 0x4f86c6);
   const pB1s = part("b1s", "Sinterbereich der Lanze B1", pB1.desc, 0x8fb3dc, { legend: false });
   pB1s.link = pB1;
   {
@@ -336,7 +336,7 @@
     const legB0 = LYb - BRb, legB1 = -TB - 75;
     mesh(pB1, merge([bendB(-1), bendB(1),
       cyl(LRb - 1, legB0 - legB1, "y", [-(LXb + BRb), (legB0 + legB1) / 2, 0]), cyl(LRb - 1, legB0 - legB1, "y", [LXb + BRb, (legB0 + legB1) / 2, 0])]));
-    const pNutB = part("nutsB", "Überwurfmuttern der Lanze B1", "Je eine Überwurfmutter mit FFKM-O-Ring am Rinnenboden; die Lanze wird damit von oben eingesetzt und gewechselt.", 0x59636e, { legend: false });
+    const pNutB = part("nutsB", "Überwurfmuttern der Lanze B1", "Je eine Überwurfmutter mit PTFE-Klemmring (v9, statt FFKM) am Rinnenboden; die Lanze wird damit von oben eingesetzt und gewechselt.", 0x59636e, { legend: false });
     pNutB.link = pB1;
     const ny = pFl.floorY(LXb + BRb) + 4;
     mesh(pNutB, merge([cyl(10, 8, "y", [-(LXb + BRb), ny, 0], 6), cyl(10, 8, "y", [LXb + BRb, ny, 0], 6)]));
@@ -398,14 +398,14 @@
   const ring = (y, d, w, h) => { const a2 = SX / 2 + d, b2 = SZ / 2 + d; return merge([
     box(2 * a2 + 2 * w, h, w, 0, y, -(b2 + w / 2)), box(2 * a2 + 2 * w, h, w, 0, y, b2 + w / 2),
     box(w, h, 2 * b2, -(a2 + w / 2), y, 0), box(w, h, 2 * b2, a2 + w / 2, y, 0)]); };
-  const sealDesc = "Federvorgespannte PTFE-Lippendichtung (gefülltes PTFE/TFM, Feder 1.4310 bzw. Elgiloy) in einer Rechtecknut, Ecken mit R ≥ 10 mm, 3 mm neben dem Schacht, innerhalb des Stiftschrauben-Teilkreises (Wand 45 mm: Dichtung, Stützdichtung und M16-Bohrungen müssen sich die Breite teilen – Nutmaße mit dem Dichtungshersteller abstimmen). PTFE quillt in CO₂ und Ethanol kaum und kennt keine explosive Dekompression beim Entspannen – anders als FFKM-O-Ringe, die bei schnellem Druckabbau aus 150 bar Blasenschäden bekommen können. Die Feder hält die Lippe auch bei Vakuum/niedrigem Druck (Fluten, S0) dicht, der Systemdruck drückt sie zusätzlich an. Außen eine zweite Stützdichtung mit Leckagebohrung dazwischen (Lecküberwachung). Nachteil: PTFE kriecht, daher nicht beliebig oft wiederverwendbar – Tauschintervall im Versuch festlegen; Dichtflächen Ra ≤ 0,4 µm. PS 170 bar, TS −20/+80 °C beim Hersteller bestätigen lassen.";
+  const sealDesc = "Federvorgespannte PTFE-Lippendichtung (gefülltes PTFE/TFM, Feder 1.4310 bzw. Elgiloy) in einer Rechtecknut, Ecken mit Radius nach Herstellerangabe (Sonderform, voraussichtlich R ≥ 15–25 mm; mit dem Schacht-Eckradius abstimmen), 3 mm neben dem Schacht, innerhalb des Stiftschrauben-Teilkreises (Wand 45 mm: Dichtung, Stützdichtung und M16-Bohrungen müssen sich die Breite teilen – Nutmaße mit dem Dichtungshersteller abstimmen). PTFE quillt in CO₂ und Ethanol kaum und kennt keine explosive Dekompression beim Entspannen – anders als FFKM-O-Ringe, die bei schnellem Druckabbau aus 150 bar Blasenschäden bekommen können. Die Feder hält die Lippe auch bei Vakuum/niedrigem Druck (Fluten, S0) dicht, der Systemdruck drückt sie zusätzlich an. Außen eine zweite Stützdichtung (10–12,5 mm neben dem Schacht, Steg 3 mm) mit Leckagebohrung dazwischen (Lecküberwachung). Nachteil: PTFE kriecht, daher nicht beliebig oft wiederverwendbar – Tauschintervall im Versuch festlegen; Dichtflächen Ra ≤ 0,4 µm. PS 170 bar, TS −20/+80 °C beim Hersteller bestätigen lassen.";
   const pLidSeal = part("lidseal", "Deckeldichtung PTFE, federvorgespannt (v9)", sealDesc, 0xf3f1e6, { group: "lid" });
-  mesh(pLidSeal, merge([ring(H, 3, 4, 4), ring(H, 8, 2.5, 3)]));
+  mesh(pLidSeal, merge([ring(H, 3, 4, 4), ring(H, 10, 2.5, 3)]));
   const pFlSeal = part("flseal", "Flanschdichtung PTFE, federvorgespannt (v9)", sealDesc, 0xf3f1e6, {});
-  mesh(pFlSeal, merge([ring(0, 3, 4, 4), ring(0, 8, 2.5, 3)]));
+  mesh(pFlSeal, merge([ring(0, 3, 4, 4), ring(0, 10, 2.5, 3)]));
   // Lanze N2: gerades Sinterrohr mit zwei Rohrbögen nach oben, mit Überwurfmuttern von unten in den Deckel geschraubt
   const LY = H + 9, LX = 80, LR = 6, BR = 10;     // Lage, halbe Sinterlänge, Rohrradius, Biegeradius
-  const pN2 = part("n2", "Lanze N2 im Deckel (v9)", "Gerades Sinterrohr Ø 12 mm (1.4404, 10–20 µm) in der Längsnut des Deckels. An beiden Enden geht es in Vollrohr-Bögen über, die senkrecht in zwei Bohrungen des Deckels führen: links der Zulauf N2, rechts der Spülausgang N2-Sp. Befestigt wird die Lanze von unten bei abgenommenem Deckel mit je einer Überwurfmutter und FFKM-O-Ring – so lässt sie sich festziehen, ohne sie zu verdrehen. Die Dichtungen liegen innerhalb des Druckraums: Ein Leck ließe nur Medium an der Lanze vorbei in den Kopfraum, nicht nach außen. Zulauf von oben für Abwärtsschritte, PVA-Phase und Vorspannen.", 0x4f86c6, { group: "lid" });
+  const pN2 = part("n2", "Lanze N2 im Deckel (v9)", "Gerades Sinterrohr Ø 12 mm (1.4404, 10–20 µm) in der Längsnut des Deckels. An beiden Enden geht es in Vollrohr-Bögen über, die senkrecht in zwei Bohrungen des Deckels führen: links der Zulauf N2, rechts der Spülausgang N2-Sp. Befestigt wird die Lanze von unten bei abgenommenem Deckel mit je einer Überwurfmutter und PTFE-Klemmring – so lässt sie sich festziehen, ohne sie zu verdrehen. Die Dichtungen liegen innerhalb des Druckraums: Ein Leck ließe nur Medium an der Lanze vorbei in den Kopfraum, nicht nach außen. Zulauf von oben für Abwärtsschritte, PVA-Phase und Vorspannen.", 0x4f86c6, { group: "lid" });
   const pN2s = part("n2s", "Sinterbereich der Lanze N2", pN2.desc, 0x8fb3dc, { group: "lid", legend: false });
   pN2s.link = pN2;
   mesh(pN2s, cyl(LR, 2 * LX, "x", [0, LY, 0]));
@@ -416,7 +416,7 @@
     bend(-1), bend(1),
     cyl(LR - 1, legTop - legBot, "y", [-(LX + BR), (legTop + legBot) / 2, 0]), cyl(LR - 1, legTop - legBot, "y", [LX + BR, (legTop + legBot) / 2, 0]),
   ]));
-  const pNut = part("nuts", "Überwurfmuttern der Lanze", "Je eine Überwurfmutter mit FFKM-O-Ring an Zulauf und Spülausgang. Sitzen am Ende der Nut unter dem Deckel; die Lanze wird damit von unten eingesetzt und gewechselt.", 0x59636e, { group: "lid", legend: false });
+  const pNut = part("nuts", "Überwurfmuttern der Lanze", "Je eine Überwurfmutter mit PTFE-Klemmring (v9, statt FFKM-O-Ring – keine Dekompressionsschäden im Produktraum) an Zulauf und Spülausgang. Sitzen am Ende der Nut unter dem Deckel; die Lanze wird damit von unten eingesetzt und gewechselt.", 0x59636e, { group: "lid", legend: false });
   pNut.link = pN2;
   mesh(pNut, merge([cyl(10, 8, "y", [-(LX + BR), nutY, 0], 6), cyl(10, 8, "y", [LX + BR, nutY, 0], 6)]));
   // Rohrwendeln
@@ -431,7 +431,7 @@
   const LTOP = H + CONE + TL;
   const pN1 = part("n1", "N1 Scheitel + Instrumentenblock IB-1", "Höchster Punkt: Die Bohrung N1 beginnt an der höchsten Stelle der Nutdecke. Entlüftung, Auslass oben, CO₂-Abgas in S7/S8. Darauf IB-1 mit PT-001, PT-003, PSH-001 (105 bar), PSH-002a (5 bar) und den Anschlüssen von PSV-001 (115 bar) und BD-001 (125 bar) – vor jeder Absperrung.", 0x4d5b6a, { group: "lid", clip: false });
   mesh(pN1, merge([cyl(6, LTOP + 58 - ceilY(0), "y", [0, (LTOP + 58 + ceilY(0)) / 2, 0]), box(90, 34, 40, 0, LTOP + 75, 0)]));
-  const pSafe = part("psv", "PSV-001 und BD-001", "Sicherheitsventil 165 bar und Berstscheibe 170 bar (= PS) parallel auf IB-1; Abblaseleitung ins Freie.", 0xe0752d, { group: "lid", clip: false });
+  const pSafe = part("psv", "PSV-001 und BD-001", "Sicherheitsventil 150 bar und Umkehr-Berstscheibe 163 bar ±4 % (max. 170 = PS); Betrieb 125 bar parallel auf IB-1; Abblaseleitung ins Freie.", 0xe0752d, { group: "lid", clip: false });
   mesh(pSafe, merge([cyl(9, 40, "y", [-26, LTOP + 112, 0]), cyl(9, 28, "y", [26, LTOP + 106, 0])]));
   // Mediumfühler
   const pTM = part("tm", "Mediumfühler TM-2 (N4) und TM-1 (B3)", "Pt100 oben (durch den Deckel) und unten (durch den Bodenflansch). Ihr Unterschied steuert die Schichtungsregel. Keine Bohrungen in den Seitenwänden, damit die Temperierplatten durchgehend anliegen.", 0x8a5cc2);
@@ -441,9 +441,10 @@
   pTM2.link = pTM;
   // Stiftschrauben
   const studPos = [];
-  for (const x of [-105, -35, 35, 105]) for (const z of [-1, 1]) studPos.push([x, z * (SZ / 2 + W / 2)]);
-  for (const x of [-1, 1]) for (const z of [-30, 30]) studPos.push([x * (SX / 2 + W / 2), z]);
-  const pStud = part("studs", "Stiftschrauben M16 (D-02)", "Je ≈ 12 Stiftschrauben für Deckel und Bodenflansch (EN 10269). Bei PS 170 bar wirken ≈ 400 kN auf den Deckel (kleinere Fläche, höherer Druck – etwa wie vorher bei 120 bar); Festigkeitsnachweis für PS 170 bar neu führen.", 0x59636e, { group: "lid" });
+  // [v9, Gegenprüfung 3] 16 × M16 (1.4980), Achse 25 mm neben der Schachtkante – außerhalb der Dichtungsnuten
+  for (const x of [-105, -63, -21, 21, 63, 105]) for (const z of [-1, 1]) studPos.push([x, z * (SZ / 2 + 25)]);
+  for (const x of [-1, 1]) for (const z of [-25, 25]) studPos.push([x * (SX / 2 + 25), z]);
+  const pStud = part("studs", "Stiftschrauben 16 × M16 (D-02, v9)", "Je 16 Stiftschrauben M16 aus 1.4980 (oder gleichwertig) für Deckel und Bodenflansch, Achse 25 mm neben der Schachtkante, Einschraubtiefe ≥ 1,5–2 d mit Fressschutz. Deckelkraft bei PS 170 bar ≈ 370–410 kN (je nach beaufschlagter Dichtung), bei Prüfdruck 243 bar ≈ 530–585 kN. 12 × M16 reichten nicht (Gegenprüfung 3); Vorspannung ≈ 55–60 kN je Schraube. Endgültig per 3D-FEM nachweisen.", 0x59636e, { group: "lid" });
   mesh(pStud, merge(studPos.map(([x, z]) => cyl(8, TL + CONE + 54, "y", [x, H + (TL + CONE + 54) / 2 - 2, z], 12))));
   const pStudB = part("studsB", "Stiftschrauben Bodenflansch", pStud.desc, 0x59636e, { legend: false });
   mesh(pStudB, merge(studPos.map(([x, z]) => cyl(8, TB + 54, "y", [x, -(TB + 54) / 2 + 2, z], 12))));

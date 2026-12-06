@@ -210,7 +210,7 @@
     const p301 = st.pumps.P301;
     chk("P-301", "Spritzenpumpe HP1: Förderung nur bis 65 bar (Druckabschaltung PT-301; der Zylinder schafft bis 133 bar)",
       !(p301 && p301.q > 0 && p301.mode !== "withdraw" && p > 65), !!(p301 && p301.q > 0));
-    chk("PSH-001", "Druckschalter PSH-001: Kammerdruck ≤ 158 bar", p <= 158, true);
+    chk("PSH-001", "Druckschalter PSH-001: Kammerdruck ≤ 140 bar", p <= 140, true);
     return L;
   }
 

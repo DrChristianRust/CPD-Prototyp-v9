@@ -75,6 +75,7 @@
   add({ id: "B_ET", type: "tank", role: "source", medium: "etoh", x: 440, y: 55, w: 54, h: 44, tag: "1 L", short: "Ethanol", name: "Vorlageflasche Ethanol wasserfrei 1 L (≈ 20 Läufe)" });
   add({ id: "XV301", type: "valve", x: 440, y: 120, tag: "XV-301", short: "Nachfüllen", name: "Nachfüllventil Spritzenpumpe (stromlos zu, nur bei geschlossenem XV-T-ein)", lp: "r" });
   add({ id: "CV301", type: "cv", x: 440, y: 155, tag: "CV-301", short: "", name: "Rückschlagventil Saugseite Spritzenpumpe", lp: "none" });
+  add({ id: "PSV301", type: "psv", x: 545, y: 110, tag: "PSV-301", short: "70 bar", name: "[v9] Sicherheitsventil Spritzenpumpenzweig 70 bar (schützt den Zylinder)", lp: "r" });
   add({ id: "P301", type: "syringe", x: 500, y: 155, tag: "P-301", short: "[v9] HP1 100 mL", name: "[v9] Vorspannpumpe: Chemyx HP1 (1 t Schubkraft) mit Edelstahlzylinder HP1-S100, 100,4 mL, bis 133 bar, Druckabschaltung PT-301 bei 65 bar", lp: "b" });
   add({ id: "CV302", type: "cv", x: 545, y: 190, tag: "CV-302", short: "", name: "Rückschlagventil Druckseite Spritzenpumpe", lp: "none" });
 
@@ -93,7 +94,7 @@
   add({ id: "J_T", type: "junction", x: 545, y: 230 });
   add({ id: "XVTIN", type: "valve", x: 585, y: 230, tag: "XV-T-ein", short: "Zulauf oben", name: "Kugelhahn Zulauf oben (stromlos zu, pneumatisch, Stellungsmeldung)", lp: "t" });
   add({ id: "XVBIN", type: "valve", x: 585, y: 690, tag: "XV-B-ein", short: "Zulauf unten", name: "Kugelhahn Zulauf unten (stromlos zu, pneumatisch, Stellungsmeldung)", lp: "b" });
-  add({ id: "KAM", type: "chamber", x: 720, y: 460, w: 200, h: 380, tag: "D-01", short: "Druckkammer", name: "Druckkammer D-01, Monoblock 1.4404, PS 170 bar, 4 Filmplätze" });
+  add({ id: "KAM", type: "chamber", x: 720, y: 460, w: 200, h: 380, tag: "D-01", short: "Druckkammer", name: "Druckkammer D-01, Monoblock 1.4404, PS 170 bar, Betrieb 125 bar, 4 Filmplätze" });
   add({ id: "PN2", type: "port", dir: "in", x: 650, y: 270, tag: "N2", short: "Lanze im Deckel", name: "[v9] Stutzen N2 im Deckel, Sinterlanze bündig in einer Nut der Kegelunterseite (Zulauf von oben)" });
   add({ id: "PB1", type: "port", dir: "in", x: 650, y: 650, tag: "B1", short: "Lanze unten", name: "Stutzen B1 unten mit Sinterlanze (Zulauf von unten)" });
   add({ id: "PN1", type: "port", dir: "out", x: 720, y: 270, tag: "N1", short: "Scheitel", name: "Stutzen N1 Scheitel (Auslass oben, Entlüftung)" });
@@ -103,8 +104,8 @@
 
   // ---------------- Auslass Hochdruck ----------------
   add({ id: "IB1", type: "block", x: 720, y: 200, w: 80, h: 30, tag: "IB-1", short: "Instrumentenblock", name: "Instrumentenblock IB-1: PT-001, PT-003, PSH-001 (105 bar), PSH-002a (5 bar)", lp: "none" });
-  add({ id: "PSV001", type: "psv", x: 690, y: 140, tag: "PSV-001", short: "165 bar", name: "Sicherheitsventil Kammer 165 bar", lp: "l" });
-  add({ id: "BD001", type: "psv", x: 750, y: 140, tag: "BD-001", short: "170 bar", name: "Berstscheibe Kammer 170 bar", lp: "r" });
+  add({ id: "PSV001", type: "psv", x: 690, y: 140, tag: "PSV-001", short: "150 bar", name: "Sicherheitsventil Kammer 150 bar", lp: "l" });
+  add({ id: "BD001", type: "psv", x: 750, y: 140, tag: "BD-001", short: "163 bar", name: "Berstscheibe Kammer 163 bar (±4 %, max. 170 = PS)", lp: "r" });
   add({ id: "FREI", type: "sink", x: 720, y: 60, w: 120, h: 30, tag: "", short: "Abblaseleitung ins Freie", name: "Abblaseleitung ins Freie" });
   add({ id: "HV001", type: "hvalve", x: 640, y: 200, tag: "HV-001", short: "Entlüftung", name: "Handventil Entlüftung, gekoppelt mit Schlüsseltransfer (→ Abluft)", lp: "t" });
   add({ id: "MK_HV", type: "marker", x: 585, y: 120, short: "→ Abluft", name: "Verbinder: Entlüftung HV-001 zur Abluft" });
@@ -189,7 +190,7 @@
   pipe("MK_N2a", "MK_N2b", [], { hidden: true });
   // Spritzenpumpe
   pipe("B_ET", "XV301"); pipe("XV301", "CV301"); pipe("CV301", "P301");
-  pipe("P301", "CV302", [[545, 155]]); pipe("CV302", "J_T");
+  pipe("P301", "CV302", [[545, 155]]); pipe("P301", "PSV301", [[545, 155]], { stub: true }); pipe("CV302", "J_T");
   // CO2
   pipe("CO2", "XVRAUM"); pipe("XVRAUM", "F101"); pipe("F101", "HX101"); pipe("HX101", "FIC101");
   pipe("FIC101", "XV102"); pipe("XV102", "CV101"); pipe("CV101", "GS101"); pipe("GS101", "J_C", [[545, 780]]);

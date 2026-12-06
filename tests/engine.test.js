@@ -132,24 +132,24 @@ function runFault(stepId, s, fid, tf) {
 }
 const evText = (st) => st.fault.events.map((e) => e.text).join(" | ");
 
-test("Überdruck: PSH-001 löst bei 158 bar Halten aus, PSV bleibt zu", () => {
+test("Überdruck: PSH-001 löst bei 140 bar Halten aus, PSV bleibt zu", () => {
   const st = runFault("S7", 0.8, "ovp_psh", 30);
   assert.match(evText(st), /PSH-001/);
-  assert.ok(st.p < 165 && st.p > 157, `p=${st.p}`);
+  assert.ok(st.p < 150 && st.p > 139, `p=${st.p}`);
   assert.ok(!st.relief.includes("PSV001"));
   assert.equal(st.valves.XVRAUM, false);
 });
 
-test("Überdruck mit Heizungsversagen: PSV-001 begrenzt auf ≈ 165 bar", () => {
+test("Überdruck mit Heizungsversagen: PSV-001 begrenzt auf ≈ 150 bar", () => {
   const st = runFault("S7", 0.8, "ovp_psv", 30);
   assert.ok(st.relief.includes("PSV001"));
-  assert.ok(st.p <= 166 && st.p > 162, `p=${st.p}`);
+  assert.ok(st.p <= 151 && st.p > 147, `p=${st.p}`);
   assert.ok(!st.burst);
 });
 
-test("Belastung über 165 bar mit klemmendem PSV: BD-001 bricht, Kammer drucklos", () => {
-  const mid = runFault("S7", 0.8, "ovp_bd", 6);
-  assert.ok(mid.p > 165 && mid.p < 170, `p=${mid.p}`);
+test("Belastung über 150 bar mit klemmendem PSV: BD-001 bricht, Kammer drucklos", () => {
+  const mid = runFault("S7", 0.8, "ovp_bd", 11);
+  assert.ok(mid.p > 150 && mid.p < 163, `p=${mid.p}`);
   const st = runFault("S7", 0.8, "ovp_bd", 20);
   assert.ok(st.burst);
   assert.ok(st.p < 1, `p=${st.p}`);
@@ -169,10 +169,10 @@ test("[v9] Spritzenpumpe: PT-301 stoppt bei 65 bar, PSH-001 wird nicht erreicht"
   assert.doesNotMatch(evText(st), /PSH-001: Kammerdruck/);
 });
 
-test("[v9] Doppelfehler Spritzenpumpe: Pumpe bleibt bei 133 bar stehen, PSH-001 und PSV-001 bleiben unberührt", () => {
+test("[v9] Doppelfehler Spritzenpumpe: PSV-301 öffnet bei 70 bar, PSV-001 bleibt zu", () => {
   const st = runFault("S5a", 0.1, "syringe2", 30);
-  assert.match(evText(st), /Schubkraftgrenze/);
-  assert.ok(st.p >= 132.5 && st.p < 134, `p=${st.p}`);
+  assert.match(evText(st), /PSV-301/);
+  assert.ok(st.p >= 69.5 && st.p < 71, `p=${st.p}`);
   assert.doesNotMatch(evText(st), /PSH-001: Kammerdruck/);
   assert.doesNotMatch(evText(st), /PSV-001 öffnet/);
 });
