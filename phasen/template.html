@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Phasenlage in der Kammer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@600;700&family=Red+Hat+Text:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: nüchtern, technisch – ein Laborblatt, das den Zustand im Druckraum ablesbar macht
+   IDEA: Prozessleitblatt mit Zustandsdiagrammen, wie es neben der Anlage hängt
+   PICTURE: großes p-T-Diagramm von CO₂ und p-x-Diagramm CO₂/Ethanol mit wanderndem Zustandspunkt
+   COLOUR and TYPE: Oxford-Blau-Band, weiße Tafeln, Magenta für den aktuellen Zustand; Red Hat Display/Text
+   LAYOUT: Schrittleiste oben, links Zustandskarte, rechts die zwei Diagramme; unter 900 px gestapelt */
+:root{color-scheme:light dark;--bg:light-dark(#eef1f7,#070f26);--panel:light-dark(#fff,#0f1a3a);--ink:light-dark(#0b1f4b,#e6ebf7);--mute:light-dark(#5b6787,#9aa6c6);--line:light-dark(#d5dbe8,#24315a);--band:#0b1f4b;--acc:#e0115f;--liq:light-dark(#2d6cdf,#6ea0ff);--gas:light-dark(#9aa6c6,#5b6787);--sc:light-dark(#0d8a7a,#3cc7b3);--two:light-dark(#fde3ec,#3a1430)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;line-height:1.1;margin:0;text-wrap:balance}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+.fig{position:relative;min-height:340px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+header{background:var(--band);color:#fff}
+header h1{font-size:clamp(28px,4vw,44px)}
+header p{margin:.4em 0 0;max-width:70ch;color:#c9d3ee}
+.steps{display:flex;gap:6px;padding:12px max(4vw,16px);background:var(--band);border-top:1px solid #1d3570}
+.steps button{flex:none;min-height:44px;padding:6px 12px;border-radius:8px;border:1px solid #2b4789;background:#132b63;color:#dfe6f8;font:600 14px "Red Hat Text",sans-serif;cursor:pointer;text-align:left}
+.steps button small{display:block;font-weight:400;color:#9fb0db;font-size:12px}
+.steps button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.steps button[aria-pressed=true] small{color:#ffe0ea}
+.steps button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+</style>
+<header class="band"><h1>Phasenlage in der Kammer, Schritt für Schritt</h1>
+<p>Welche Phase herrscht im Druckraum, wo liegt die nächste Phasengrenze und wie viel Abstand bleibt? Schritt wählen, mit dem Regler durch den Schritt fahren.</p></header>
+<nav class="steps scroll" id="steps" aria-label="Prozessschritte"></nav>
+
+<style>
+main{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:18px;max-width:1400px;margin:0 auto}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px}
+.state h2{font-size:28px;color:var(--acc)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:14px 0;font-variant-numeric:tabular-nums}
+.kv dt{color:var(--mute)}.kv dd{margin:0;text-align:right;white-space:nowrap}
+.bar{display:flex;height:26px;border-radius:6px;overflow:hidden;margin:6px 0 4px;border:1px solid var(--line)}
+.bar span{display:block;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;color:var(--mute)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.next{margin-top:14px;padding:12px;border-radius:8px;background:light-dark(#f5f7fc,#0b1430);border-left:4px solid var(--acc);font-size:15px}
+.next b{display:block;font-family:"Red Hat Display",sans-serif}
+.margin{font:700 22px "Red Hat Display",sans-serif}
+.ok{color:var(--sc)}.warn{color:#d97706}.bad{color:var(--acc)}
+label.sl{display:block;margin-top:14px;font-size:14px;color:var(--mute)}
+input[type=range]{width:100%;height:44px;accent-color:var(--acc)}
+.figs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+@media(max-width:1200px){.figs{grid-template-columns:minmax(0,1fr)}}
+.card h3{font-size:18px}.card .sub{font-size:13px;color:var(--mute);margin:2px 0 8px}
+.zoom{display:flex;gap:6px;margin-top:6px}.zoom button{min-height:36px;padding:4px 10px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink);font:500 13px "Red Hat Text",sans-serif;cursor:pointer}
+.zoom button[aria-pressed=true]{background:var(--ink);color:var(--panel)}
+svg text{font:12px "Red Hat Text",sans-serif;fill:var(--mute)}
+svg .lab{fill:var(--ink);font-weight:600}
+</style>
+<main class="band">
+<section class="card state" aria-live="polite">
+<div class="sub" id="sid"></div>
+<h2 id="phase"></h2>
+<p id="desc" style="margin:.5em 0 0"></p>
+<dl class="kv"><dt>Druck</dt><dd id="vp"></dd><dt>Temperatur</dt><dd id="vT"></dd><dt>Medium</dt><dd id="vm"></dd></dl>
+<div class="bar" id="bar"></div><div class="legend" id="leg"></div>
+<label class="sl" for="prog">Fortschritt im Schritt: <b id="vprog"></b></label>
+<input type="range" id="prog" min="0" max="100" value="100">
+<label class="sl" for="etoh" id="etohL">Ethanol-Rest im CO₂ (mol-%): <b id="vetoh"></b></label>
+<input type="range" id="etoh" min="0" max="300" value="20">
+<div class="next" id="next"></div>
+</section>
+<section class="figs">
+<div class="card"><h3>CO₂: Druck über Temperatur</h3><p class="sub">Dampfdruckkurve, kritischer Punkt, Widom-Linie (cp-Maximum) und der Prozessweg ab S6</p>
+<div class="fig" id="f1"><svg id="s1" role="img" aria-label="p-T-Diagramm CO2"></svg></div></div>
+<div class="card"><h3 id="f2t">CO₂/Ethanol bei der aktuellen Temperatur</h3><p class="sub" id="f2s">Siede- und Taulinie (Peng-Robinson); innerhalb der Kurven zerfällt das Gemisch in Flüssigkeit und Dampf</p>
+<div class="fig" id="f2"><svg id="s2" role="img" aria-label="p-x-Diagramm CO2-Ethanol"></svg></div>
+<div class="zoom" role="group" aria-label="Ausschnitt"><button id="z0" aria-pressed="true">x(CO₂) 0–1</button><button id="z1" aria-pressed="false">Ausschnitt 0,95–1</button></div></div>
+</section>
+</main>
+
+<style>
+.notes{max-width:1400px;margin:0 auto}
+.notes h2{font-size:22px;margin-bottom:8px}
+.notes ul{margin:0;padding-left:1.2em;max-width:95ch}.notes li{margin:.3em 0}
+</style>
+<section class="band notes"><h2>Grundlagen und Grenzen der Darstellung</h2><ul>
+<li>CO₂-Stoffwerte (Dampfdruck, Isochore, Widom-Linie als cp-Maximum je Druck): CoolProp, Span-Wagner-Zustandsgleichung.</li>
+<li>CO₂/Ethanol: Peng-Robinson mit k<sub>ij</sub> = 0,089 (Annahme aus dem üblichen Literaturbereich 0,08–0,09). Ergebnis: gemischkritischer Druck bei 42 °C ≈ 84 bar, bei 12 °C endet die Siedelinie am CO₂-Dampfdruck 47 bar. Für die Auslegung gegen Messdaten prüfen.</li>
+<li>Flüssige Schritte S0–S5: Wasser, DMSO und Ethanol sind vollständig mischbar, es gibt dort keine Entmischung, nur Gefrieren. Reines DMSO schmilzt bei 18,5 °C; Mischungen mit Wasser gefrieren tiefer (Kurve hier nicht dargestellt). Darum bleibt DMSO im Rezept ≥ 23 °C.</li>
+<li>Die Kammer ist nicht überall gleich: in S6 liegt unten CO₂-reiches, oben ethanolreiches Gemisch; der Zustandspunkt zeigt den Mittelwert des Fortschritts. In S8 kann der Kern beim Entspannen kälter sein als die Wand.</li>
+<li>Prozessparameter wie im Rezept, Variante A: Vorspannen 52 bar bei 12 °C, überkritisch 125 bar / 42 °C, Entspannen im Fenster 110–70 bar mit 0,25 bar/min, 70–40 bar mit 0,5 bar/min, Thermostat dabei auf 50 °C (Ergebnis Modell M10).</li></ul></section>
+
+<script>
+{
+const D=__DATA__;
+const lerp=(a,b,t)=>a+(b-a)*t;
+const interp=(xs,ys,x)=>{if(x<=xs[0])return ys[0];for(let i=1;i<xs.length;i++)if(x<=xs[i])return lerp(ys[i-1],ys[i],(x-xs[i-1])/(xs[i]-xs[i-1]));return ys[ys.length-1]};
+const psat=T=>T>30.98?null:interp(D.sat.map(r=>r[0]),D.sat.map(r=>r[1]),T);
+const Tsat=p=>interp(D.sat.map(r=>r[1]),D.sat.map(r=>r[0]),p);
+const iso=D.iso;
+const isoT=p=>interp(iso.map(r=>r[1]),iso.map(r=>r[0]),p);
+const widomT=p=>interp(D.widom.map(r=>r[1]),D.widom.map(r=>r[0]),p);
+const mixTs=Object.keys(D.mix).map(Number).sort((a,b)=>a-b);
+const T125=isoT(125);
+const C={W:"#7fb2ff",D:"#f59e0b",E:"#a855f7",C:"#0d8a7a"};
+const NM={W:"Wasser",D:"DMSO",E:"Ethanol",C:"CO₂"};
+// Schritte: kind liq|co2; p,T: [Start,Ende] oder Funktion f(t)
+const S=[
+{id:"S0b",t:"Fluten",name:"Startgemisch von unten einfluten",kind:"liq",p:[0,0.1],T:[25,25],c:[{W:.4,D:.6},{W:.4,D:.6}],ph:"flüssig + Luft oben",d:"Die Flüssigkeit steigt, darüber wird Luft verdrängt. Wasser und DMSO sind vollständig mischbar: eine flüssige Phase.",n:"Luft vollständig über N1 entlüften, bevor der Druck steigt. Gelöste Luft bleibt sonst in der Flüssigkeit."},
+{id:"S0c",t:"2 bar",name:"Entlüften, Druck auf 2 bar",kind:"liq",p:[0.1,2],T:[25,25],c:[{W:.4,D:.6},{W:.4,D:.6}],ph:"eine flüssige Phase",d:"Kammer voll, ohne Gasraum.",n:"Keine Phasengrenze in Reichweite. Gefrierpunkt des Gemischs liegt weit unter 25 °C."},
+{id:"S1",t:"→ DMSO",name:"Startgemisch → 100 % DMSO (S1a–c)",kind:"liq",p:[2,2],T:[25,25],c:[{W:.4,D:.6},{W:0,D:1}],ph:"eine flüssige Phase",d:"Austausch in Stufen 70/85/100 % DMSO. Mischbar in jedem Verhältnis, aber mit Dichte- und Wärmeeffekt beim Mischen.",n:"Grenze: Gefrieren. Reines DMSO schmilzt bei 18,5 °C – deshalb bleibt die Kammer bei ≥ 23 °C.",freeze:true},
+{id:"S2",t:"PVA",name:"Aufheizen auf 38 °C, PVA austragen (S2a–e)",kind:"liq",p:[2,2],T:[25,38],c:[{W:0,D:1},{W:0,D:1}],ph:"flüssig, PVA gelöst",d:"PVA löst sich im warmen DMSO und wird nach unten ausgetragen. Eine flüssige Phase.",n:"Abkühlen auf 25 °C erst nach dem PVA-Endpunkt; DMSO nie unter 23 °C.",freeze:true},
+{id:"S3",t:"→ Ethanol",name:"DMSO → Ethanol in Stufen (S3, S4a)",kind:"liq",p:[2,2],T:[25,25],c:[{W:0,D:1},{E:1}],ph:"eine flüssige Phase",d:"Ethanol von oben, 30/60/100 %. Mischbar; Mischwärme und Volumenkontraktion beachten.",n:"Solange DMSO > 90 % ist, gilt die Gefriergrenze 18,5 °C weiter; mit Ethanol sinkt sie rasch.",freeze:true},
+{id:"S4",t:"12 °C",name:"Ethanol abkühlen auf 12 °C (S4b–c)",kind:"liq",p:[2,2],T:[25,12],c:[{E:1},{E:1}],ph:"eine flüssige Phase",d:"Reines, wasserfreies Ethanol. Schmelzpunkt −114 °C, keine Grenze in Reichweite.",n:"Wasser muss jetzt raus: Wasser löst sich in CO₂ nur in Spuren und würde in S7/S8 als Flüssigkeit zurückbleiben."},
+{id:"S5",t:"52 bar",name:"Vorspannen mit Ethanol 2 → 52 bar",kind:"liq",p:[2,52],T:[12,12],c:[{E:1},{E:1}],ph:"verdichtete Flüssigkeit",d:"Ethanol wird mit der Spritzenpumpe vorgespannt (≈ 29 mL). Nur der Druck ändert sich.",n:"Ziel: über dem Siededruck von CO₂ bei 12 °C (47 bar), damit das CO₂ in S6 flüssig einströmt."},
+{id:"S6",t:"→ CO₂",name:"Ethanol → flüssiges CO₂ von unten (S6b–c)",kind:"co2",p:[52,52],T:[12,12],x:[0,0.999],ph:"eine flüssige Phase (CO₂ + Ethanol)",d:"Flüssiges CO₂ verdrängt Ethanol von unten. Bei 12 °C sind beide in jedem Verhältnis mischbar, solange der Druck über der Siedelinie liegt.",n:"bubble"},
+{id:"S7a",t:"isochor",name:"Aufheizen isochor 12 → ≈ 25 °C",kind:"co2",p:[52,125],T:[12,T125],x:[0.999,0.999],ph:"flüssig → überkritisch (flüssigkeitsähnlich)",d:"Zulauf zu, Druck steigt mit der Temperatur (≈ 5,7 bar/K). Über 31 °C ist CO₂ überkritisch; der Weg kreuzt die Dampfdruckkurve nicht.",n:"widom",isoc:true},
+{id:"S7b",t:"125 bar",name:"Isobar auf 42 °C, PCV-402 hält 125 bar",kind:"co2",p:[125,125],T:[T125,42],x:[0.999,0.999],ph:"überkritisch, flüssigkeitsähnlich",d:"Ab ≈ 25 °C bläst PCV-402 ab und hält 125 bar. Bei 125 bar liegt das cp-Maximum (Widom) erst bei ≈ 56 °C: kein steiler Dichtesprung beim Aufheizen.",n:"widom"},
+{id:"S8",t:"entspannen",name:"Isotherm entspannen 125 → 1 bar bei 42 °C",kind:"co2",p:[125,1],T:[42,42],x:[0.999,0.999],ph:"überkritisch → Gas",d:"PCV-402 baut den Druck ab. Bei ≈ 92 bar kreuzt der Weg die Widom-Linie: dort ist die Dichteänderung am stärksten und die Kammer braucht viel Wärme. Ein echter Phasenwechsel tritt bei reinem CO₂ über 31 °C nicht auf – solange der Kern beim Durchgang durch ≈ 74 bar wärmer als 31 °C bleibt (M10: Wand auf 50 °C, Fenster 0,25 bar/min).",n:"dew"},
+{id:"S9",t:"offen",name:"Entlüften, öffnen",kind:"co2",p:[1,1],T:[42,38],x:[1,1],ph:"Gas",d:"Filme trocken. Kammer drucklos, CO₂-Gas, Luft strömt nach.",n:"Keine Grenze mehr. Taupunkt der Raumluft an den Filmen beachten (Temperatur ≥ Taupunkt + 5 K)."}
+];
+let cur=7,prog=1,zoom=0;
+const $=id=>document.getElementById(id);
+$("steps").innerHTML=S.map((s,i)=>`<button data-i="${i}" aria-pressed="${i===cur}">${s.id}<small>${s.t}</small></button>`).join("");
+const fmt=(v,d=1)=>v.toLocaleString("de-DE",{minimumFractionDigits:d,maximumFractionDigits:d});
+function state(){const s=S[cur],t=prog;let p=lerp(s.p[0],s.p[1],t),T=lerp(s.T[0],s.T[1],t);
+ if(s.isoc){p=lerp(52,125,t);T=isoT(p)}
+ const x=s.x?lerp(s.x[0],s.x[1],t):null;return{s,p,T,x}}
+// p-x Kurven bei Temperatur T (nächstliegende berechnete)
+function mixAt(T){let best=mixTs[0];for(const m of mixTs)if(Math.abs(m-T)<Math.abs(best-T))best=m;return{T:best,pts:D.mix[best]}}
+function bubbleP(pts,x){return interp(pts.map(r=>r[0]),pts.map(r=>r[2]),x)}
+// Taulinie: Dampf mit Ethanolanteil e kondensiert, wenn y_CO2 < 1-e; y(P) entlang der Kurve
+function dewInfo(pts,p,e){// Bereich der Kurve ist zweiphasig für P<=Pmax
+ const Pmax=Math.max(...pts.map(r=>r[2]));if(p>Pmax)return{two:false,Pmax};
+ // y_CO2 bei Druck p (auf dem ansteigenden Ast)
+ let y=null;for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i];if((a[2]-p)*(b[2]-p)<=0){y=lerp(a[1],b[1],(p-a[2])/((b[2]-a[2])||1));break}}
+ if(y===null)return{two:false,Pmax};return{two:(1-e)<y,y,Pmax}}
+function render(){
+ const {s,p,T,x}=state();
+ document.querySelectorAll("#steps button").forEach((b,i)=>b.setAttribute("aria-pressed",i===cur));
+ $("sid").textContent=s.id+" · "+s.name;$("desc").textContent=s.d;
+ $("vp").textContent=fmt(p,1)+" bar";$("vT").textContent=fmt(T,1)+" °C";$("vprog").textContent=Math.round(prog*100)+" %";
+ const e=+$("etoh").value/10000;$("vetoh").textContent=fmt(e*100,2);
+ const showE=s.kind==="co2"&&cur>=8;$("etoh").style.display=showE?"":"none";$("etohL").style.display=showE?"":"none";
+ let comp;
+ if(s.kind==="liq"){const a=s.c[0],b=s.c[1];comp={};for(const k of ["W","D","E"])comp[k]=lerp(a[k]||0,b[k]||0,prog);$("vm").textContent="Massenanteile";}
+ else{const xc=cur>=8?(cur===S.length-1?1:1-e):x;comp={E:1-xc,C:xc};$("vm").textContent="Stoffmengenanteile";}
+ $("bar").innerHTML=Object.entries(comp).filter(([k,v])=>v>0.0005).map(([k,v])=>`<span style="width:${v*100}%;background:${C[k]}" title="${NM[k]} ${fmt(v*100,1)} %"></span>`).join("");
+ $("leg").innerHTML=Object.entries(comp).filter(([k,v])=>v>0.0005).map(([k,v])=>`<span><i style="background:${C[k]}"></i>${NM[k]} ${fmt(v*100,v<0.01?2:0)} %</span>`).join("");
+ // Phase und nächster Übergang
+ let ph=s.ph,nx="",cls="ok";
+ if(s.kind==="liq"){
+  if(s.freeze){const dm=comp.D||0;const lim=dm>0.9?18.5:null;
+   nx=lim?`<b>Abstand zum Gefrieren (reines DMSO)</b><span class="margin ${T-lim<4?"warn":"ok"}">${fmt(T-lim,1)} K</span><br>${s.n}`:`<b>Nächste Grenze</b>${s.n}`}
+  else nx=`<b>Nächste Grenze</b>${s.n}`}
+ else{
+  const m=mixAt(T),xc=cur>=8?1-e:x;
+  if(s.n==="bubble"){const pb=T<=30.9?bubbleP(m.pts,Math.min(xc,0.997)):null;const ps=psat(T);
+   const marg=p-(ps||0);cls=marg<3?"bad":marg<6?"warn":"ok";ph=marg>0?s.ph:"siedet – zwei Phasen";
+   nx=`<b>Abstand zum Sieden</b><span class="margin ${cls}">${fmt(marg,1)} bar</span><br>Siedelinie des Gemischs ≤ CO₂-Dampfdruck ${fmt(ps,1)} bar bei ${fmt(T,1)} °C (Gemisch bei x = ${fmt(xc,2)}: ${fmt(pb,1)} bar). Wird die Kammer um 3–4 K wärmer, beginnt das CO₂ bei 52 bar zu sieden (Siedetemperatur bei 52 bar: ${fmt(Tsat(52),1)} °C).`}
+  else if(s.n==="widom"){const tw=widomT(p);const ps=psat(T);
+   if(T<30.98&&p<75){nx=`<b>Abstand zur Dampfdruckkurve</b><span class="margin ok">${fmt(p-ps,1)} bar</span><br>Der Druck steigt beim Heizen schneller als der Dampfdruck – kein Sieden.`}
+   else{ph=T>30.98?(T<tw?"überkritisch, flüssigkeitsähnlich":"überkritisch, gasähnlich"):s.ph;
+   nx=`<b>Abstand zur Widom-Linie (cp-Maximum)</b><span class="margin ok">${fmt(tw-T,1)} K</span><br>Bei ${fmt(p,0)} bar liegt das cp-Maximum bei ${fmt(tw,1)} °C. Gemischkritischer Druck mit Ethanolresten bei ${m.T} °C ≈ ${fmt(Math.max(...m.pts.map(r=>r[2])),0)} bar – weit darunter, also einphasig.`}}
+  else if(s.n==="dew"){const di=dewInfo(m.pts,p,e);const tw=p>76?widomT(p):null;
+   if(di.two){ph="zwei Phasen: Ethanol kondensiert";cls="bad";nx=`<b>Taulinie unterschritten</b><span class="margin bad">Tröpfchen</span><br>Bei ${fmt(p,0)} bar und ${m.T} °C hält der Dampf nur ${fmt((1-di.y)*100,2)} mol-% Ethanol. Mit ${fmt(e*100,2)} % fällt ethanolreiche Flüssigkeit aus – Meniskus am Film. Vorher länger überkritisch spülen.`}
+   else{ph=p>di.Pmax?(T>30.98&&tw&&T<tw?"überkritisch, flüssigkeitsähnlich":"überkritisch, gasähnlich"):"Gas (einphasig)";
+    const lim=di.y!=null?`Ethanol-Grenze bei ${fmt(p,0)} bar: ${fmt((1-di.y)*100,2)} mol-%`:`Über ${fmt(di.Pmax,0)} bar (gemischkritisch) ist jede Zusammensetzung einphasig`;
+    nx=`<b>${p>90?"Widom-Querung bei ≈ 92 bar":"Abstand zur Taulinie"}</b><span class="margin ${di.y!=null&&(1-di.y)<3*e?"warn":"ok"}">${p>90?fmt(p-92,0)+" bar bis Widom":di.y!=null?"Reserve Faktor "+fmt((1-di.y)/Math.max(e,1e-4),1):"einphasig"}</span><br>${lim}. Wichtig: der Kern darf beim Entspannen nicht unter ≈ 31 °C fallen, solange der Druck über dem Dampfdruck liegt.`}}
+  else nx=`<b>Nächste Grenze</b>${s.n}`}
+ $("phase").textContent=ph;$("next").innerHTML=nx;
+ drawPT(p,T);drawPX(p,T);}
+function axes(W,H,m,xr,yr,xl,yl,xt,yt){const X=v=>m.l+(v-xr[0])/(xr[1]-xr[0])*(W-m.l-m.r),Y=v=>H-m.b-(v-yr[0])/(yr[1]-yr[0])*(H-m.t-m.b);
+ let g=`<rect x="${m.l}" y="${m.t}" width="${W-m.l-m.r}" height="${H-m.t-m.b}" fill="none" stroke="var(--line)"/>`;
+ const small=W<520;
+ for(const v of xt)g+=`<line x1="${X(v)}" x2="${X(v)}" y1="${m.t}" y2="${H-m.b}" stroke="var(--line)" stroke-dasharray="2 4"/>`+(small&&xt.indexOf(v)%2?"":`<text x="${X(v)}" y="${H-m.b+16}" text-anchor="middle">${v}</text>`);
+ for(const v of yt)g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)" stroke-dasharray="2 4"/><text x="${m.l-6}" y="${Y(v)+4}" text-anchor="end">${v}</text>`;
+ g+=`<text x="${(m.l+W-m.r)/2}" y="${H-4}" text-anchor="middle">${xl}</text><text transform="translate(12 ${(m.t+H-m.b)/2}) rotate(-90)" text-anchor="middle">${yl}</text>`;
+ return{X,Y,g}}
+const path=(pts,X,Y)=>"M"+pts.map(q=>X(q[0]).toFixed(1)+","+Y(q[1]).toFixed(1)).join("L");
+function drawPT(p,T){const s=$("s1"),W=s.clientWidth,H=s.clientHeight;if(!W)return;
+ const m={l:46,r:12,t:12,b:38},{X,Y,g}=axes(W,H,m,[0,70],[0,140],"Temperatur in °C","Druck in bar",[0,10,20,30,40,50,60,70],[0,20,40,60,80,100,120,140]);
+ const sat=D.sat.filter(r=>r[0]>=0);
+ const wid=D.widom.filter(r=>r[0]<=70);
+ // Bereiche
+ let o=g+`<clipPath id="cp1"><rect x="${m.l}" y="${m.t}" width="${W-m.l-m.r}" height="${H-m.t-m.b}"/></clipPath><g clip-path="url(#cp1)"><path d="${path([[0,0],...sat,[30.98,0]],X,Y)}Z" fill="var(--gas)" opacity=".12"/>`;
+ o+=`<path d="${path([[0,140],[0,sat[0][1]],...sat,[30.98,140]],X,Y)}Z" fill="var(--liq)" opacity=".10"/>`;
+ o+=`<rect x="${X(30.98)}" y="${Y(140)}" width="${X(70)-X(30.98)}" height="${Y(73.77)-Y(140)}" fill="var(--sc)" opacity=".08"/>`;
+ o+=`<path d="${path(sat,X,Y)}" fill="none" stroke="var(--ink)" stroke-width="2"/>`;
+ o+=`<path d="${path(wid,X,Y)}" fill="none" stroke="var(--sc)" stroke-width="2" stroke-dasharray="6 4"/>`;
+ o+=`</g><circle cx="${X(30.98)}" cy="${Y(73.77)}" r="5" fill="var(--ink)"/>`;
+ // Prozessweg
+ const isoP=D.iso.filter(r=>r[1]<=125);
+ const pw=[[12,52],...isoP,[T125,125],[42,125],[42,1],[38,1]];
+ o+=`<path d="${path(pw,X,Y)}" fill="none" stroke="var(--acc)" stroke-width="2.5" opacity=".55"/>`;
+ o+=`<line x1="${X(0)}" x2="${X(70)}" y1="${Y(92)}" y2="${Y(92)}" stroke="var(--acc)" stroke-dasharray="1 5" opacity=".6"/>`;
+ // Beschriftungen
+ const sm=W<520;
+ o+=`<text class="lab" x="${X(6)}" y="${Y(100)}">flüssig</text><text class="lab" x="${X(8)}" y="${Y(14)}">gasförmig</text>`;
+ o+=`<text class="lab" x="${X(sm?33:46)}" y="${Y(sm?136:134)}">überkritisch</text>`;
+ if(!sm)o+=`<text x="${X(32.5)}" y="${Y(66)}">kritischer Punkt 31,0 °C / 73,8 bar</text><text x="${X(52)}" y="${Y(84)}" fill="var(--sc)">Widom-Linie</text><text x="${X(1)}" y="${Y(94)}">≈ 92 bar</text>`;
+ if(!sm)o+=`<text x="${X(57)}" y="${Y(116)}">flüssigkeits-</text><text x="${X(57)}" y="${Y(110)}">ähnlich ←→ gasähnlich</text>`;
+ if(S[cur].kind==="co2")o+=`<circle cx="${X(T)}" cy="${Y(p)}" r="8" fill="var(--acc)" stroke="#fff" stroke-width="2"/>`;
+ else o+=`<text x="${X(34)}" y="${Y(40)}">Noch kein CO₂</text><text x="${X(34)}" y="${Y(40)+15}">in der Kammer</text>`;
+ s.innerHTML=o}
+function drawPX(p,T){const s=$("s2"),W=s.clientWidth,H=s.clientHeight;if(!W)return;
+ const st=S[cur];
+ if(st.kind!=="co2"){$("f2t").textContent="Lösemittel: Wasser · DMSO · Ethanol";$("f2s").textContent="Alle drei sind vollständig mischbar – die Kammer bleibt einphasig flüssig. Grenze ist nur das Gefrieren.";
+  const m={l:46,r:12,t:12,b:38},{X,Y,g}=axes(W,H,m,[0,1],[-120,40],"DMSO-Massenanteil (Rest Wasser bzw. Ethanol)","Temperatur in °C",[0,.2,.4,.6,.8,1],[-120,-80,-40,0,40]);
+  let o=g+`<line x1="${X(0.9)}" x2="${X(1)}" y1="${Y(18.5)}" y2="${Y(18.5)}" stroke="var(--acc)" stroke-width="2"/><text x="${X(0.86)}" y="${Y(18.5)+16}" text-anchor="end">Schmelzpunkt DMSO 18,5 °C</text>`;
+  o+=`<line x1="${X(0)}" x2="${X(1)}" y1="${Y(23)}" y2="${Y(23)}" stroke="var(--acc)" stroke-dasharray="4 4" opacity=".6"/><text x="${X(0.02)}" y="${Y(23)-6}">Rezeptgrenze ≥ 23 °C bei DMSO</text>`;
+  o+=`<text x="${X(0.02)}" y="${Y(-114)-6}">Ethanol schmilzt bei −114 °C, Wasser bei 0 °C</text><line x1="${X(0)}" x2="${X(0.15)}" y1="${Y(-114)}" y2="${Y(-114)}" stroke="var(--ink)"/>`;
+  o+=`<text x="${X(0.3)}" y="${Y(-40)}" class="lab">eine flüssige Phase</text>`;
+  const a=st.c[0],b=st.c[1],dm=lerp(a.D||0,b.D||0,prog);
+  o+=`<circle cx="${X(dm)}" cy="${Y(T)}" r="8" fill="var(--acc)" stroke="#fff" stroke-width="2"/>`;
+  s.innerHTML=o;return}
+ const mm=mixAt(T),pts=mm.pts;$("f2t").textContent=`CO₂/Ethanol bei ${mm.T} °C`;$("f2s").textContent=`Siede- und Taulinie (Peng-Robinson); innerhalb zerfällt das Gemisch in Flüssigkeit und Dampf. Kurve der nächstliegenden berechneten Temperatur (aktuell ${fmt(T,1)} °C).`;
+ const xr=zoom?[0.95,1]:[0,1],xt=zoom?[0.95,0.96,0.97,0.98,0.99,1]:[0,.2,.4,.6,.8,1];
+ const m={l:46,r:12,t:12,b:38},{X,Y,g}=axes(W,H,m,xr,[0,140],"Stoffmengenanteil CO₂","Druck in bar",xt,[0,20,40,60,80,100,120,140]);
+ const clip=q=>[Math.max(xr[0],Math.min(1,q[0])),q[1]];
+ const bub=pts.map(r=>[r[0],r[2]]),dew=pts.map(r=>[r[1],r[2]]);
+ const last=pts[pts.length-1];
+ let o=g+`<clipPath id="cp"><rect x="${m.l}" y="${m.t}" width="${W-m.l-m.r}" height="${H-m.t-m.b}"/></clipPath><g clip-path="url(#cp)">`;
+ o+=`<path d="${path([...bub,...dew.slice().reverse()],X,Y)}Z" fill="var(--two)"/>`;
+ o+=`<path d="${path(bub,X,Y)}" fill="none" stroke="var(--liq)" stroke-width="2"/><path d="${path(dew,X,Y)}" fill="none" stroke="var(--gas)" stroke-width="2"/>`;
+ if(mm.T>31)o+=`<circle cx="${X(last[0])}" cy="${Y(last[2])}" r="4" fill="var(--ink)"/>`;
+ o+=`</g>`;
+ const pmx=Math.max(...pts.map(r=>r[2]));
+ o+=`<text class="lab" x="${X(xr[0]+(xr[1]-xr[0])*0.05)}" y="${Y(Math.min(130,pmx+25))}">${mm.T>31?"einphasig (über "+fmt(pmx,0)+" bar)":"flüssig (einphasig)"}</text>`;
+ o+=`<text x="${X(xr[0]+(xr[1]-xr[0])*0.05)}" y="${Y(8)}">Dampf + Flüssigkeit darunter</text>`;
+ const e=+$("etoh").value/10000,xc=cur>=8?1-e:state().x;
+ if(xc>=xr[0])o+=`<circle cx="${X(Math.min(1,xc))}" cy="${Y(p)}" r="8" fill="var(--acc)" stroke="#fff" stroke-width="2"/>`;
+ else o+=`<text x="${X(xr[0])+6}" y="${Y(p)}" fill="var(--acc)">◀ Zustand links außerhalb</text>`;
+ s.innerHTML=o}
+$("steps").addEventListener("click",ev=>{const b=ev.target.closest("button");if(!b)return;cur=+b.dataset.i;prog=1;$("prog").value=100;if(S[cur].n==="dew"||cur===6||cur===7){zoom=cur>=7?1:0;setZoom()}render()});
+$("prog").addEventListener("input",ev=>{prog=ev.target.value/100;render()});
+$("etoh").addEventListener("input",render);
+function setZoom(){$("z0").setAttribute("aria-pressed",!zoom);$("z1").setAttribute("aria-pressed",!!zoom)}
+$("z0").onclick=()=>{zoom=0;setZoom();render()};$("z1").onclick=()=>{zoom=1;setZoom();render()};
+document.addEventListener("keydown",ev=>{if(ev.target.tagName==="INPUT")return;if(ev.key==="ArrowRight"&&cur<S.length-1){cur++;render()}if(ev.key==="ArrowLeft"&&cur>0){cur--;render()}});
+const ro=new ResizeObserver(render);ro.observe($("f1"));ro.observe($("f2"));
+render();
+}
+</script></body></html>

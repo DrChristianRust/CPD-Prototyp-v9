@@ -46,7 +46,9 @@
     { id: "heat_sc", steps: ["S7"], label: "Heizrate außerhalb des Widom-Bereichs", unit: "K/min", min: 0.1, max: 0.5, step: 0.05, def: 0.3 },
     { id: "heat_w", steps: ["S7"], label: "Heizrate 33–43 °C (vorsichtig: Konvektion im Spalt)", unit: "K/min", min: 0.05, max: 0.3, step: 0.05, def: 0.1 },
     { id: "depr", steps: ["S8"], label: "Entspannrate außerhalb 110–70 bar", unit: "bar/min", min: 0.3, max: 3, step: 0.1, def: 1 },
-    { id: "depr_w", steps: ["S8"], label: "Entspannrate im Fenster 110–70 bar (Widom-Querung bei 42 °C ≈ 92 bar)", unit: "bar/min", min: 0.1, max: 1, step: 0.05, def: 0.5, hint: "[v9, Gegenprüfung 3] Hier braucht die Kammer den größten Teil der ≈ 380 kJ Entspannungswärme; schneller → Kern kühlt unter Tc ab" },
+    { id: "depr_w", steps: ["S8"], label: "Entspannrate im Fenster 110–70 bar (Widom-Querung bei 42 °C ≈ 92 bar)", unit: "bar/min", min: 0.1, max: 1, step: 0.05, def: 0.25, hint: "[v9, M10] Hier braucht die Kammer den größten Teil der Entspannungswärme; mit 0,5 bar/min fiel der Kern im Modell bei 74 bar auf ≈ 31 °C (Kondensationsgrenze)" },
+    { id: "depr_l", steps: ["S8"], label: "Entspannrate 70–40 bar", unit: "bar/min", min: 0.1, max: 1, step: 0.05, def: 0.5 },
+    { id: "T_depr", steps: ["S8"], label: "Wandsollwert beim Entspannen", unit: "°C", min: 42, max: 55, step: 0.5, def: 50, hint: "[v9, M10] Thermostat zu Beginn von S8 auf 50 °C: deckt den Temperaturabfall über 45 mm Stahl und den Wärmeübergang ins Fluid" },
     { id: "bp_v", steps: ["BP-A", "BP-B1", "BP-A2", "BP-B2"], label: "Vorspülvolumen je Medium", unit: "L", min: 0.2, max: 1.5, step: 0.1, def: 0.4, hint: "Kanal, Mischer, Filter, Bypass und NIR-Zelle bis zur Identitätsprüfung" },
     { id: "cl_q", steps: ["R1", "R2", "R4"], label: "Förderrate Reinigung", unit: "L/min", min: 0.2, max: 1, step: 0.05, def: 0.5 },
     { id: "cl_vk_di", steps: ["R1"], label: "Spülvolumen DI-Wasser", unit: "V_K", min: 1, max: 5, step: 0.5, def: 2 },
@@ -364,14 +366,14 @@
       endpoint: `alle Fühler ${fmt(P.T_sc)} ± 0,1–0,5 °C`,
     });
     step({
-      id: "S8", group: "S8 Entspannen", title: `Isotherm entspannen ${fmt(P.p_sc, 0)} → 0 bar`, dur: r1((Math.max(0, P.p_sc - 110) + 70) / P.depr + 40 / P.depr_w),
-      desc: `Voraussetzung: überkritische Spülung bei ${fmt(P.p_sc, 0)} bar abgeschlossen, Ethanol im Abgas < 0,2 mol-% (sonst kondensiert unter ≈ 83 bar ethanolreiche Flüssigkeit). PCV-402 baut den Druck mit ${fmt(P.depr)} bar/min über N1 und den Gaspfad ab, im Fenster 110–70 bar (Widom-Querung ≈ 92 bar, größter Wärmebedarf) nur mit ${fmt(P.depr_w)} bar/min; Kerntemperaturfühler im Fluid überwacht. Temperatur ${fmt(P.T_sc)} °C, Deckel und Boden +0,5 K. Bis unter 70 bar muss die kälteste Stelle ≥ 36 °C bleiben.`,
+      id: "S8", group: "S8 Entspannen", title: `Isotherm entspannen ${fmt(P.p_sc, 0)} → 0 bar`, dur: r1((Math.max(0, P.p_sc - 110) + 40) / P.depr + 40 / P.depr_w + 30 / P.depr_l),
+      desc: `Voraussetzung: überkritische Spülung bei ${fmt(P.p_sc, 0)} bar abgeschlossen, Ethanol im Abgas < 0,2 mol-% (sonst kondensiert unter ≈ 83 bar ethanolreiche Flüssigkeit). PCV-402 baut den Druck mit ${fmt(P.depr)} bar/min über N1 und den Gaspfad ab, im Fenster 110–70 bar (Widom-Querung ≈ 92 bar, größter Wärmebedarf) nur mit ${fmt(P.depr_w)} bar/min, 70–40 bar mit ${fmt(P.depr_l)} bar/min. Thermostat zu Beginn auf ${fmt(P.T_depr)} °C. Kerntemperaturfühler im Fluid: fällt er unter 35 °C, hält PCV-402 den Druck, bis er wieder steigt (M10: kritisch ist der Durchgang bei ≈ 74 bar). Temperatur ${fmt(P.T_sc)} °C, Deckel und Boden +0,5 K. Bis unter 70 bar muss die kälteste Stelle ≥ 36 °C bleiben.`,
       open: ["XVTAUS", "XV406"], close: ["XV404"], regs: { PCV402: "regelt" }, vent: true,
       s401: 0.6,
       chamber: { to: "co2", dir: "none", p: [P.p_sc, 0.05], T: P.T_sc, dTop: 0.5 },
-      temper: { set: P.T_sc + 0.5, mode: "halten", A: "unten", B: "unten", tv5: 0.2 },
+      temper: { set: P.T_depr, mode: "heizen", A: "unten", B: "unten", tv5: 0.2 },
       flags: { films: "trocken (überkritisch getrocknet)" },
-      endpoint: "0 bar, T_min ≥ 36 °C bis p < 70 bar",
+      endpoint: "0 bar, Kern ≥ 35 °C bis p < 60 bar",
     });
     step({
       id: "S9", group: "S9 Abschluss", title: "Entlüften, Kondensat ablassen, öffnen", dur: 20,
